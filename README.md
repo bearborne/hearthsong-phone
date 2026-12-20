@@ -7,13 +7,15 @@ server and no sign-in: it opens the backup Hearthsong writes into Google Drive e
 Stage 3: library + full song pages + lyrics and chords, read-only.
 Stage 4: plays the listening copies (`Saved\Listening\<month>.zip`, picked with Open alongside the backup),
 with the lyrics lighting up along; Capo and Transpose for looking.
-Stage 5 (now): Speed with keep pitch, Reverb (made in code, no sound file), "Slowed + reverb"; not saved.
-Next stages: phone edits, pictures and audio.
+Stage 5: Speed with keep pitch, Reverb (made in code, no sound file), "Slowed + reverb"; not saved.
+Stages 6–9 (now): Edit song pages and memos, add pictures and audio, Send changes (a zip saved into
+Drive → Hearthsong → Changes; Hearthsong takes it in when it opens). Code in `edits.js`.
 
 ## Files
 
 - `index.html`, `style.css`, `app.js`: the page (library, song page, memo page).
-- `unzip.js`: reads the zip with the browser's built-in decompression.
+- `unzip.js`: reads zips with the browser's built-in decompression, and makes the changes zip.
+- `edits.js`: phone edits, adding pictures and audio, Send changes, space used.
 - `sw.js`: keeps the page on the phone for offline use. **Raise `VERSION` in it after changing any file.**
 - `manifest.webmanifest`, `icons/`: for "Add to Home Screen".
 - `fonts/`: Cormorant Garamond and Inter (credited in `CREDITS.md`).

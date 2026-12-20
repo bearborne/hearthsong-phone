@@ -170,3 +170,46 @@ body.has-player.has-sound { padding-bottom: calc(330px + var(--safe-bottom)); }
 .sound-buttons { display: flex; gap: 10px; margin: 6px 0 2px; }
 .sound-buttons button { flex: 1; border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
 #slowed { background: var(--sheet); border-color: var(--gold); }
+
+/* Stages 6–9: editing on the phone, sending changes */
+.pending {
+  display: flex; align-items: center; gap: 10px; justify-content: space-between; max-width: 720px; margin: 10px auto 0;
+  padding: 8px 12px; background: var(--sheet); border: 1px solid var(--gold); border-radius: 8px; font-size: 14px;
+}
+.pending[hidden] { display: none; }
+body > .pending { margin: 10px 14px 0; }
+@media (min-width: 748px) { body > .pending { margin: 10px auto 0; } }
+button.primary, .pending button, .formbuttons button, .addform button, .wide, .addfile, .editbtn {
+  border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; padding: 0 14px;
+  font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #f6ecd4; }
+.titlerow { display: flex; align-items: flex-start; gap: 10px; }
+.titlerow h1 { flex: 1; min-width: 0; }
+.editbtn { margin-top: 24px; background: var(--sheet); }
+.editnote { margin: 28px 0 10px; text-align: center; }
+.editform { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); flex: 1; min-width: 0; }
+.field input, .field textarea, .addform input, .addform textarea, .addform select, .lyricsbox {
+  font: inherit; font-size: 16px; color: var(--ink); background: var(--sheet); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 10px; width: 100%; min-height: 44px;
+}
+.fields { display: flex; gap: 8px; }
+.formbuttons { display: flex; gap: 10px; margin: 6px 0; }
+.formbuttons button { flex: 1; }
+.addform { display: flex; gap: 8px; margin: 10px 0; }
+.addform.col { flex-direction: column; }
+.addform input { flex: 1; }
+.addfile { margin: 8px 8px 0 0; background: var(--sheet); color: var(--accent); }
+.wide { width: 100%; margin: 4px 0 10px; background: var(--sheet); }
+.newtag { margin-left: 8px; font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 10px; padding: 0 6px; white-space: nowrap; }
+.steps .tick { border: none; background: none; font: inherit; font-size: 20px; line-height: 1; padding: 0 4px; min-width: 32px; cursor: pointer; color: inherit; }
+.memoedit { margin: 14px 0; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.starrow { display: flex; gap: 4px; }
+.star { font-size: 28px; border: none; background: none; color: var(--border); min-width: 44px; min-height: 44px; cursor: pointer; }
+.star.on { color: var(--gold); }
+button.link { border: none; background: none; padding: 0 4px; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }
+.lyricsbox { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5;
+  min-height: 55vh; white-space: pre; overflow-x: auto; margin: 10px 0; }
+.storage { text-align: center; margin: 30px 0 10px; }

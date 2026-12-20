@@ -10,7 +10,7 @@ const TIERS = { concept: "Common", draft: "Uncommon", "in progress": "Rare", pol
 const STATUS_COLORS = { concept: "#ece4d2", draft: "#6fc04f", "in progress": "#3d8bd8", polishing: "#a066d6", finished: "#e8862f" };
 const KINDS = { chords: "Chords", melody: "Melody", riff: "Riff", thought: "Thought", voice: "Voice clip" };
 
-const state = { data: null, zip: null, entries: null, urls: new Map(), search: "", status: "" };
+const state = { data: null, base: null, changes: [], editing: null, zip: null, entries: null, urls: new Map(), search: "", status: "" };
 const view = document.getElementById("view");
 
 // --- Storage on the phone ------------------------------------------------------------------------
@@ -53,11 +53,20 @@ async function load(blob) {
   if (data.app !== "Hearthsong") throw new Error("This isn't a Hearthsong backup.");
   if (data.format > FORMAT) throw new Error("This backup is from a newer Hearthsong. Update the page (close it and open it again while online).");
   for (const url of state.urls.values()) URL.revokeObjectURL(url);
-  Object.assign(state, { data, zip: blob, entries, urls: new Map() });
+  Object.assign(state, { base: data, zip: blob, entries, urls: new Map() });
+  forgetReceived();  // the PC has taken in these phone changes: they're in the backup now
+  refreshData();
 }
 
 async function fileUrl(name) {  // a picture or voice clip from the zip, as an address the page can show
   if (state.urls.has(name)) return state.urls.get(name);
+  if (name.startsWith("phone:")) {  // added on this phone, not sent yet or not back in a backup
+    const blob = await stored("added:" + name.slice(6));
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    state.urls.set(name, url);
+    return url;
+  }
   const entry = state.entries.get(name);
   if (!entry) return null;
   const types = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp",
@@ -139,6 +148,7 @@ function render() {
   document.getElementById("saved").textContent = data ? `Saved ${when(data.saved)} · save ${data.save}` : "Nothing opened yet";
   const [, kind, id] = location.hash.split("/");
   document.getElementById("back").hidden = !kind || !data;
+  updatePending();
   if (!data) return welcome();
   updateBar();
   if (kind === "song") return songPage(data.songs.find(s => String(s.id) === id));
@@ -184,7 +194,9 @@ function library() {
     ${missingMonths()}
     ${section("Songs", songRows ? `<div class="rows">${songRows}</div>` : "")}
     ${section("Memos not in a song", memoRows ? `<div class="rows">${memoRows}</div>` : "")}
-    ${!songRows && !memoRows ? `<p class="empty">Nothing matches.</p>` : ""}`;
+    ${!songRows && !memoRows ? `<p class="empty">Nothing matches.</p>` : ""}
+    <p class="small storage" id="storage"></p>`;
+  fillStorage();
   const search = document.getElementById("search");
   search.addEventListener("input", () => {
     state.search = search.value;
@@ -198,6 +210,7 @@ function library() {
 
 function songPage(song) {
   if (!song) return notFound();
+  const editing = state.editing === "song:" + song.id;
   const byCode = new Map(state.data.memos.map(m => [m.code, m]));
   const facts = [
     song.status && `${dot(song.status)}${esc(TIERS[song.status])}`, song.rating && stars(song.rating),
@@ -216,31 +229,46 @@ function songPage(song) {
                <span class="name">${esc(m.title)}${p.label ? `<span class="label">${esc(p.label)}</span>` : ""}</span>
                <span class="meta">${esc(p.part || "")} ${length(m.length)}</span></a></div>` : "";
   }).join("");
-  const steps = song.next_steps.map(s => `<li class="${s.done ? "done" : ""}"><span class="tick">${s.done ? "☑" : "☐"}</span>${esc(s.text)}</li>`).join("");
+  const steps = song.next_steps.map(s => `<li class="${s.done ? "done" : ""}">${typeof s.id === "number"
+      ? `<button class="tick" data-tick="${s.id}" aria-label="${s.done ? "Untick" : "Tick"}">${s.done ? "☑" : "☐"}</button>`
+      : `<span class="tick">☐</span>`}<span>${esc(s.text)}${isNew(s) ? newTag : ""}</span></li>`).join("");
   const fragments = song.fragments.map(f => f.kind === "voice"
-    ? `<div class="fragment"><div class="small">${KINDS.voice}${f.label ? ": " + esc(f.label) : ""}</div><audio controls preload="none" data-file="${esc(f.file)}"></audio></div>`
-    : `<div class="fragment"><div class="small">${esc(KINDS[f.kind] || "")}</div><div class="text">${esc(f.text)}</div></div>`).join("");
-  const journal = song.journal.map(j => `<div class="entry"><div class="small">${when(j.made, false)}</div><div class="text">${esc(j.text)}</div></div>`).join("");
+    ? `<div class="fragment"><div class="small">${KINDS.voice}${f.label ? ": " + esc(f.label) : ""}${isNew(f) ? newTag : ""}</div><audio controls preload="none" data-file="${esc(f.file)}"></audio></div>`
+    : `<div class="fragment"><div class="small">${esc(KINDS[f.kind] || "")}${isNew(f) ? newTag : ""}</div><div class="text">${esc(f.text)}</div></div>`).join("");
+  const journal = song.journal.map(j => `<div class="entry"><div class="small">${when(j.made, false)}${isNew(j) ? newTag : ""}</div><div class="text">${esc(j.text)}</div></div>`).join("");
   const inspo = song.inspiration.map(i => i.kind === "text"
     ? `<blockquote>${esc(i.text)}</blockquote>`
     : `<img alt="" loading="lazy" data-file="${esc(i.file)}">`).join("");
+  const field = (name, label, value, attrs = "") => `<label class="field"><span>${label}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
   view.innerHTML = `
     <article class="page">
-      <h1>${esc(song.title)}</h1>
+      ${editing ? `
+      <form class="editform" id="songform">
+        ${field("title", "Title", song.title, "required")}
+        ${field("subtitle", "Subtitle", song.subtitle)}
+        <div class="fields">${field("mood", "Mood", song.mood)}${field("genre", "Genre", song.genre)}</div>
+        <div class="fields">${field("song_key", "Key", song.song_key)}${field("bpm", "BPM", song.bpm, 'inputmode="numeric"')}${field("stage", "Stage", song.stage)}</div>
+        <label class="field"><span>Notes</span><textarea name="notes" rows="6">${esc(song.notes)}</textarea></label>
+        <div class="formbuttons"><button class="primary">Done</button><button type="button" id="canceledit">Cancel</button></div>
+      </form>` : `
+      <div class="titlerow"><h1>${esc(song.title)}</h1><button class="editbtn" id="edit">Edit</button></div>
       ${song.subtitle ? `<p class="subtitle">${esc(song.subtitle)}</p>` : ""}
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${song.info ? `<p class="info">${esc(song.info)}</p>` : ""}
-      ${section("Notes", song.notes ? `<div class="text">${esc(song.notes)}</div>` : "")}
+      ${section("Notes", song.notes ? `<div class="text">${esc(song.notes)}</div>` : "")}`}
       ${section("Chords", chords)}
       ${section("Pieces", pieces ? `<div class="rows">${pieces}</div>` : "")}
-      ${section("Next steps", steps ? `<ul class="steps">${steps}</ul>` : "")}
-      ${section("Fragments", fragments)}
-      ${section("Journal", journal)}
-      ${section("Inspiration", inspo ? `<div class="inspo">${inspo}</div>` : "")}
+      ${section("Next steps", (steps ? `<ul class="steps">${steps}</ul>` : "") + (editing ? addForm("steps") : ""))}
+      ${section("Fragments", fragments + (editing ? addForm("fragments") : ""))}
+      ${section("Journal", journal + (editing ? addForm("journal") : ""))}
+      ${section("Inspiration", (inspo ? `<div class="inspo">${inspo}</div>` : "") + (editing ? addForm("inspiration") : ""))}
+      ${editing ? "" : `<p class="small editnote">Tap Edit to change this page or add steps, fragments, journal entries, pictures and audio.</p>`}
     </article>`;
   fillFiles();
   hookPlayButtons();
-  window.scrollTo(0, 0);
+  hookSongEdits(song);
+  if (!state.keepScroll) window.scrollTo(0, 0);
+  state.keepScroll = false;
 }
 
 function memoPage(memo) {
@@ -252,14 +280,18 @@ function memoPage(memo) {
   ].filter(Boolean).map(f => `<span class="fact">${f}</span>`).join("");
   const lines = memo.lyrics?.lines || [];
   const hasChords = lines.some(l => l.chord);
+  if (state.editing === "lyrics:" + memo.code) return lyricsEditor(memo);
+  const editing = state.editing === "memo:" + memo.code;
   view.innerHTML = `
     <article class="page">
-      <h1>${esc(memo.title)}</h1>
+      <div class="titlerow"><h1>${esc(memo.title)}</h1><button class="editbtn" id="edit">${editing ? "Done" : "Edit"}</button></div>
       ${song ? `<p class="subtitle">from <a href="#/song/${song.id}">${esc(song.title)}</a></p>` : ""}
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${memo.info ? `<p class="info">${esc(memo.info)}</p>` : ""}
+      ${editing ? memoEditor(memo) : ""}
       <div class="listen">${playButton(memo, true)}<span class="small" id="listen-note">${esc(listenNote(memo))}</span></div>
-      ${lines.length ? `<h2>${memo.lyrics?.edited ? "Lyrics and chords · edited by you" : "Lyrics and chords"}</h2>
+      ${lines.length || editing ? `<h2>${memo.lyrics?.edited ? "Lyrics and chords · edited by you" : "Lyrics and chords"}</h2>
+        ${editing ? `<button class="wide" id="editlyrics">Edit lyrics and chords</button>` : ""}
         ${hasChords || memo.chords ? `<div class="shift">
           <span class="group">Capo<button data-shift="capo" data-by="-1" aria-label="Capo down">−</button><b id="capo">0</b><button data-shift="capo" data-by="1" aria-label="Capo up">+</button></span>
           <span class="group">Transpose<button data-shift="semi" data-by="-1" aria-label="Transpose down">−</button><b id="semi">0</b><button data-shift="semi" data-by="1" aria-label="Transpose up">+</button></span>
@@ -276,8 +308,10 @@ function memoPage(memo) {
     drawSheet(memo);
   }));
   hookPlayButtons();
+  hookMemoEdits(memo);
   if (audio.paused && player.memo?.code !== memo.code) prepare(memo);  // so Play starts at once (iPhone wants that)
-  window.scrollTo(0, 0);
+  if (!state.keepScroll) window.scrollTo(0, 0);
+  state.keepScroll = false;
 }
 
 function drawSheet(memo) {
@@ -346,6 +380,7 @@ async function fillFiles() {
 // --- Listening copies and the player (stage 4) ------------------------------------------------------------
 
 const months = new Map();  // month → {blob, entries}, read once
+window.monthZips = months;
 state.haveMonths = new Set();
 const audio = new Audio();
 audio.preload = "auto";
@@ -628,12 +663,13 @@ window.addEventListener("hashchange", () => {
 });
 window.addEventListener("scroll", () => { if (!location.hash.includes("/")) state.lastLibraryScroll = window.scrollY; }, { passive: true });
 
-(async () => {
+window.addEventListener("DOMContentLoaded", async () => {
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});  // ask Safari not to clear it
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     navigator.serviceWorker.register("sw.js").catch(e => console.warn("Offline copy not set up:", e));
   }
   try {
+    state.changes = (await stored("changes")) || [];
     for (const key of await storedKeys()) if (String(key).startsWith("listen:")) state.haveMonths.add(key.slice(7));
     const blob = await stored("backup");
     if (blob) await load(blob);
@@ -641,4 +677,4 @@ window.addEventListener("scroll", () => { if (!location.hash.includes("/")) stat
     notice(`The saved backup couldn't be read: ${e.message} Tap Open to pick it again.`);
   }
   render();
-})();
+});
