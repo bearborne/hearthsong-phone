@@ -1,6 +1,7 @@
 // Hearthsong on the iPhone: stage 3 of PHONE_COMPANION_PLAN.md (in the Hearthsong folder).
 // Opens the backup Hearthsong writes into Drive on every close (Saved\Hearthsong backup.zip), keeps it on
 // the phone (IndexedDB) so it works offline, and shows the library and full song pages. Read-only for now.
+// Stage 4: the listening copies (Saved\Listening\<month>.zip) play here, with the lyrics lighting up along.
 "use strict";
 
 const FORMAT = 1;  // the newest phone.json this page understands (phone.py PHONE_FORMAT)
@@ -33,6 +34,15 @@ async function stored(key, value) {
   });
 }
 
+async function storedKeys() {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction("kv", "readonly").objectStore("kv").getAllKeys();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
 // --- Reading the backup ------------------------------------------------------------------------------
 
 async function load(blob) {
@@ -61,20 +71,32 @@ document.getElementById("picker").addEventListener("change", async (event) => {
   const files = [...event.target.files];
   event.target.value = "";
   if (!files.length) return;
-  // several can be picked at once (later: the listening copies' month zips); the backup is the one with phone.json
-  let problem = null;
+  // Several can be picked at once: the backup (the zip with phone.json) and the Listening month zips
+  let backup = false;
+  const opened = [], problems = [];
   for (const file of files) {
     try {
-      await load(file);
-      await stored("backup", file);
-      problem = null;
-      break;
+      const entries = await Unzip.entries(file);
+      const month = (file.name.match(/(\d{4}-\d{2})/) || [])[1];
+      if (entries.has("phone.json")) {
+        await load(file);
+        await stored("backup", file);
+        backup = true;
+      } else if (month && entries.size && [...entries.keys()].every(n => n.endsWith(".m4a"))) {
+        await stored("listen:" + month, file);
+        months.delete(month);
+        state.haveMonths.add(month);
+        opened.push(month);
+      } else {
+        problems.push(`${file.name} isn't a Hearthsong backup or listening zip.`);
+      }
     } catch (e) {
-      problem = e;
+      problems.push(`${file.name}: ${e.message}`);
     }
   }
-  if (problem) return notice(problem.message);
-  render();
+  const said = [backup && "the backup", opened.length && `listening copies for ${opened.sort().map(monthName).join(", ")}`].filter(Boolean);
+  notice([said.length && `Opened ${said.join(" and ")}.`, ...problems].filter(Boolean).join(" "));
+  if (backup || opened.length) render();
 });
 
 // --- Small helpers ---------------------------------------------------------------------------------------
@@ -118,6 +140,7 @@ function render() {
   const [, kind, id] = location.hash.split("/");
   document.getElementById("back").hidden = !kind || !data;
   if (!data) return welcome();
+  updateBar();
   if (kind === "song") return songPage(data.songs.find(s => String(s.id) === id));
   if (kind === "memo") return memoPage(data.memos.find(m => m.code === id));
   library();
@@ -158,6 +181,7 @@ function library() {
       <input type="search" id="search" placeholder="Search songs and memos" value="${esc(state.search)}" autocomplete="off">
       <div class="chips">${filters}</div>
     </div>
+    ${missingMonths()}
     ${section("Songs", songRows ? `<div class="rows">${songRows}</div>` : "")}
     ${section("Memos not in a song", memoRows ? `<div class="rows">${memoRows}</div>` : "")}
     ${!songRows && !memoRows ? `<p class="empty">Nothing matches.</p>` : ""}`;
@@ -188,9 +212,9 @@ function songPage(song) {
     </div>`).join("");
   const pieces = song.pieces.map((p, i) => {
     const m = byCode.get(p.memo);
-    return m ? `<a class="row" href="#/memo/${m.code}"><span class="num">${i + 1}</span>${dot(m.status)}
+    return m ? `<div class="piece">${playButton(m)}<a class="row" href="#/memo/${m.code}"><span class="num">${i + 1}</span>${dot(m.status)}
                <span class="name">${esc(m.title)}${p.label ? `<span class="label">${esc(p.label)}</span>` : ""}</span>
-               <span class="meta">${esc(p.part || "")} ${length(m.length)}</span></a>` : "";
+               <span class="meta">${esc(p.part || "")} ${length(m.length)}</span></a></div>` : "";
   }).join("");
   const steps = song.next_steps.map(s => `<li class="${s.done ? "done" : ""}"><span class="tick">${s.done ? "☑" : "☐"}</span>${esc(s.text)}</li>`).join("");
   const fragments = song.fragments.map(f => f.kind === "voice"
@@ -215,6 +239,7 @@ function songPage(song) {
       ${section("Inspiration", inspo ? `<div class="inspo">${inspo}</div>` : "")}
     </article>`;
   fillFiles();
+  hookPlayButtons();
   window.scrollTo(0, 0);
 }
 
@@ -226,21 +251,81 @@ function memoPage(memo) {
     memo.length && length(memo.length), memo.date && when(memo.date, false), memo.part && esc(memo.part),
   ].filter(Boolean).map(f => `<span class="fact">${f}</span>`).join("");
   const lines = memo.lyrics?.lines || [];
-  const sheet = lines.map(l => l.chord
-    ? `<div class="line chord">${esc(l.text) || "&nbsp;"}</div>`
-    : `<div class="line${l.text.trim() ? "" : " gap"}">${esc(l.text) || "&nbsp;"}</div>`).join("");
-  const key = memo.chords ? [memo.chords.key && `Key ${esc(memo.chords.key)}`, memo.chords.bpm && `${esc(memo.chords.bpm)} BPM`].filter(Boolean).join(" · ") : "";
+  const hasChords = lines.some(l => l.chord);
   view.innerHTML = `
     <article class="page">
       <h1>${esc(memo.title)}</h1>
       ${song ? `<p class="subtitle">from <a href="#/song/${song.id}">${esc(song.title)}</a></p>` : ""}
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${memo.info ? `<p class="info">${esc(memo.info)}</p>` : ""}
-      ${section(memo.lyrics?.edited ? "Lyrics and chords · edited by you" : "Lyrics and chords",
-                sheet ? `${key ? `<div class="small">${key}</div>` : ""}<div class="sheet">${sheet}</div>` : "")}
-      ${!sheet ? `<p class="empty">No lyrics or chords yet.</p>` : ""}
+      <div class="listen">${playButton(memo, true)}<span class="small" id="listen-note">${esc(listenNote(memo))}</span></div>
+      ${lines.length ? `<h2>${memo.lyrics?.edited ? "Lyrics and chords · edited by you" : "Lyrics and chords"}</h2>
+        ${hasChords || memo.chords ? `<div class="shift">
+          <span class="group">Capo<button data-shift="capo" data-by="-1" aria-label="Capo down">−</button><b id="capo">0</b><button data-shift="capo" data-by="1" aria-label="Capo up">+</button></span>
+          <span class="group">Transpose<button data-shift="semi" data-by="-1" aria-label="Transpose down">−</button><b id="semi">0</b><button data-shift="semi" data-by="1" aria-label="Transpose up">+</button></span>
+        </div>` : ""}
+        <div class="small" id="key"></div><div class="sheet" id="sheet"></div>`
+      : `<p class="empty">No lyrics or chords yet.</p>`}
     </article>`;
+  state.shift = { capo: 0, semi: 0 };  // only for looking, like the PC's sheet: never saved
+  drawSheet(memo);
+  view.querySelectorAll("[data-shift]").forEach(b => b.addEventListener("click", () => {
+    const which = b.dataset.shift, by = Number(b.dataset.by);
+    state.shift[which] = which === "capo" ? Math.max(0, Math.min(11, state.shift[which] + by))
+                                          : ((state.shift[which] + by + 17) % 12) - 5;  // -5 … +6
+    drawSheet(memo);
+  }));
+  hookPlayButtons();
+  if (audio.paused && player.memo?.code !== memo.code) prepare(memo);  // so Play starts at once (iPhone wants that)
   window.scrollTo(0, 0);
+}
+
+function drawSheet(memo) {
+  const sheet = document.getElementById("sheet");
+  if (!sheet) return;
+  const { capo, semi } = state.shift;
+  document.getElementById("capo").textContent = capo;
+  document.getElementById("semi").textContent = semi > 0 ? "+" + semi : semi;
+  const key = memo.chords ? [memo.chords.key && `Key ${esc(shiftChords(memo.chords.key, semi))}`,
+                             memo.chords.bpm && `${esc(memo.chords.bpm)} BPM`, capo && `capo on ${capo}`].filter(Boolean).join(" · ") : "";
+  document.getElementById("key").innerHTML = key;
+  sheet.innerHTML = (memo.lyrics?.lines || []).map(l => {
+    const timed = l.start != null ? ` data-start="${l.start}"` : "";
+    const text = l.chord ? shiftLine(l.text, semi - capo) : l.text;
+    return `<div class="line${l.chord ? " chord" : ""}${!l.chord && !l.text.trim() ? " gap" : ""}"${timed}>${esc(text) || "&nbsp;"}</div>`;
+  }).join("");
+  sheet.querySelectorAll("[data-start]").forEach(el => el.addEventListener("click", () => playFrom(memo, Number(el.dataset.start))));
+  state.lit = null;
+  follow();
+}
+
+// --- Chords: capo and transpose (sharps, as the PC writes them; flats stay flats) ----------------------
+
+const SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+function shiftNote(letter, accidental, by) {
+  const i = (NOTE[letter] + (accidental === "#" ? 1 : accidental === "b" ? -1 : 0) + by + 120) % 12;
+  return (accidental === "b" ? FLAT : SHARP)[i];
+}
+
+function shiftChord(token, by) {
+  const m = token.match(/^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/);
+  if (!m || !by) return token;
+  return shiftNote(m[1], m[2], by) + m[3] + (m[4] ? "/" + shiftNote(m[4], m[5], by) : "");
+}
+
+const shiftChords = (text, by) => text.replace(/^\S+/, t => shiftChord(t, by));  // "G# minor" → "A minor"
+
+function shiftLine(line, by) {  // each chord stays where it was over the words, at least a space apart
+  if (!by) return line;
+  let out = "";
+  for (const m of line.matchAll(/\S+/g)) {
+    const at = Math.max(m.index, out.length ? out.length + 1 : 0);
+    out = out.padEnd(at, " ") + shiftChord(m[0], by);
+  }
+  return out;
 }
 
 function notFound() {
@@ -255,6 +340,199 @@ async function fillFiles() {
     } catch (e) {
       console.warn(e);
     }
+  }
+}
+
+// --- Listening copies and the player (stage 4) ------------------------------------------------------------
+
+const months = new Map();  // month → {blob, entries}, read once
+state.haveMonths = new Set();
+const audio = new Audio();
+audio.preload = "auto";
+const player = { memo: null, url: null, ready: null };
+const monthName = (month) => new Date(month + "-15").toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+async function monthZip(month) {
+  if (months.has(month)) return months.get(month);
+  const blob = await stored("listen:" + month);
+  if (!blob) return null;
+  const zip = { blob, entries: await Unzip.entries(blob) };
+  months.set(month, zip);
+  return zip;
+}
+
+function listenNote(memo) {
+  if (!memo.month) return "No listening copy yet: Hearthsong makes them on the PC while it's open.";
+  if (!state.haveMonths.has(memo.month)) return `To play it, tap Open and pick Listening → ${memo.month}.zip (in Drive → Hearthsong → Saved).`;
+  return "";
+}
+
+function missingMonths() {
+  const wanted = new Set(state.data.memos.map(m => m.month).filter(Boolean));
+  const missing = [...wanted].filter(m => !state.haveMonths.has(m)).sort();
+  if (!missing.length) return "";
+  return `<p class="hint">To play memos here, tap Open and also pick ${missing.length === 1 ? "this zip" : "these zips"} in
+    Drive → Hearthsong → Saved → Listening: ${missing.map(m => `<b>${m}.zip</b>`).join(", ")}.</p>`;
+}
+
+function playButton(memo, big = false) {
+  const on = player.memo?.code === memo.code && !audio.paused;
+  return `<button class="play${big ? " big" : ""}" data-play="${esc(memo.code)}" aria-label="${on ? "Pause" : "Play"} ${esc(memo.title)}"
+           ${memo.month ? "" : "disabled"}>${on ? "❚❚" : "▶"}${big ? `<span>${on ? "Pause" : "Play"}</span>` : ""}</button>`;
+}
+
+function hookPlayButtons() {
+  view.querySelectorAll("[data-play]").forEach(b => b.addEventListener("click", () => {
+    const memo = state.data.memos.find(m => m.code === b.dataset.play);
+    if (memo) toggle(memo);
+  }));
+}
+
+async function prepare(memo) {  // the copy's address set on the player, not playing yet
+  if (player.memo?.code === memo.code && player.url) return true;
+  const zip = memo.month && await monthZip(memo.month);
+  const entry = zip && zip.entries.get(memo.code + ".m4a");
+  if (!entry) return false;
+  const blob = await Unzip.read(zip.blob, entry, "audio/mp4");
+  if (player.url) URL.revokeObjectURL(player.url);
+  Object.assign(player, { memo, url: URL.createObjectURL(blob) });
+  audio.src = player.url;
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: memo.title, artist: "Hearthsong",
+      album: state.data.songs.find(s => s.id === memo.song)?.title || "",
+      artwork: [{ src: "icons/icon-512.png", sizes: "512x512", type: "image/png" }],
+    });
+  }
+  updateBar();
+  return true;
+}
+
+async function toggle(memo) {
+  if (player.memo?.code === memo.code && player.url) {  // ready: straight away, inside the tap (iPhones ask that)
+    if (audio.paused) audio.play().catch(e => notice(e.message)); else audio.pause();
+    return;
+  }
+  unlock();
+  if (!await prepare(memo)) return notice(listenNote(memo) || "This memo's listening copy isn't in that zip.");
+  audio.play().catch(() => updateBar());  // if the phone wants another tap, the bar's Play button is there
+}
+
+async function playFrom(memo, seconds) {
+  if (player.memo?.code !== memo.code) {
+    unlock();
+    if (!await prepare(memo)) return notice(listenNote(memo));
+  }
+  audio.currentTime = seconds;
+  if (audio.paused) audio.play().catch(() => updateBar());
+}
+
+// An iPhone only lets sound start inside a tap. Playing a moment of silence at the first tap opens the
+// player for later, so a copy that has to be read first can still start on its own.
+let unlocked = false;
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  if (player.url) return;
+  const silence = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  audio.src = silence;
+  audio.play().catch(() => {});
+}
+
+// The bar at the bottom: what's playing, play/pause, back 10 s, the position
+const bar = document.getElementById("player");
+const seek = document.getElementById("seek");
+let seeking = false;
+
+function clock(seconds) {
+  if (!isFinite(seconds)) return "0:00";
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function updateBar() {
+  const memo = player.memo;
+  bar.hidden = !memo;
+  document.body.classList.toggle("has-player", !!memo);
+  if (!memo) return;
+  const title = document.getElementById("ptitle");
+  title.textContent = memo.title;
+  title.href = `#/memo/${memo.code}`;
+  document.getElementById("pplay").textContent = audio.paused ? "▶" : "❚❚";
+  document.getElementById("pplay").setAttribute("aria-label", audio.paused ? "Play" : "Pause");
+  const duration = isFinite(audio.duration) ? audio.duration : (memo.length || 0);
+  if (!seeking) seek.value = duration ? Math.round(audio.currentTime / duration * 1000) : 0;
+  document.getElementById("ptime").textContent = `${clock(audio.currentTime)} / ${clock(duration)}`;
+  view.querySelectorAll("[data-play]").forEach(b => {
+    const on = b.dataset.play === memo.code && !audio.paused;
+    b.firstChild.textContent = on ? "❚❚" : "▶";
+    const word = b.querySelector("span");
+    if (word) word.textContent = on ? "Pause" : "Play";
+  });
+}
+
+document.getElementById("pplay").addEventListener("click", () => {
+  if (!player.url) return;
+  if (audio.paused) audio.play().catch(e => notice(e.message)); else audio.pause();
+});
+document.getElementById("pback").addEventListener("click", () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
+seek.addEventListener("input", () => {
+  seeking = true;
+  const duration = audio.duration || player.memo?.length || 0;
+  document.getElementById("ptime").textContent = `${clock(seek.value / 1000 * duration)} / ${clock(duration)}`;
+});
+seek.addEventListener("change", () => {
+  const duration = audio.duration || 0;
+  if (duration) audio.currentTime = seek.value / 1000 * duration;
+  seeking = false;
+});
+for (const name of ["play", "pause", "ended", "loadedmetadata", "durationchange"]) audio.addEventListener(name, updateBar);
+audio.addEventListener("timeupdate", () => { updateBar(); follow(); });
+audio.addEventListener("play", () => requestAnimationFrame(tick));
+
+if ("mediaSession" in navigator) {  // the lock screen's buttons
+  const actions = {
+    play: () => audio.play(), pause: () => audio.pause(),
+    seekbackward: () => { audio.currentTime = Math.max(0, audio.currentTime - 10); },
+    seekforward: () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); },
+    seekto: (d) => { audio.currentTime = d.seekTime; },
+  };
+  for (const [name, run] of Object.entries(actions)) {
+    try { navigator.mediaSession.setActionHandler(name, run); } catch (e) { /* not on this phone */ }
+  }
+}
+
+// The lyrics follow along: the line being sung (and its chords) lights up and scrolls into view,
+// unless you scrolled yourself in the last few seconds.
+let touchedAt = 0;
+for (const name of ["touchmove", "wheel"]) window.addEventListener(name, () => { touchedAt = Date.now(); }, { passive: true });
+
+function tick() {
+  follow();
+  if (!audio.paused) requestAnimationFrame(tick);
+}
+
+function follow() {
+  const sheet = document.getElementById("sheet");
+  const [, kind, id] = location.hash.split("/");
+  if (!sheet || kind !== "memo" || player.memo?.code !== id) return;
+  const t = audio.currentTime;
+  let now = null;
+  for (const el of sheet.querySelectorAll("[data-start]")) {
+    const start = Number(el.dataset.start);
+    if (start <= t + 0.15 && (now === null || start >= now)) now = start;
+  }
+  if (now === state.lit) return;
+  state.lit = now;
+  let first = null;
+  for (const el of sheet.querySelectorAll("[data-start]")) {
+    const on = now !== null && Number(el.dataset.start) === now;
+    el.classList.toggle("now", on);
+    if (on && !first) first = el;
+  }
+  if (first && !audio.paused && Date.now() - touchedAt > 4000) {
+    const box = first.getBoundingClientRect();
+    if (box.top < 90 || box.bottom > window.innerHeight - 140) first.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 }
 
@@ -273,6 +551,7 @@ window.addEventListener("scroll", () => { if (!location.hash.includes("/")) stat
     navigator.serviceWorker.register("sw.js").catch(e => console.warn("Offline copy not set up:", e));
   }
   try {
+    for (const key of await storedKeys()) if (String(key).startsWith("listen:")) state.haveMonths.add(key.slice(7));
     const blob = await stored("backup");
     if (blob) await load(blob);
   } catch (e) {

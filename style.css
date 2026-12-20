@@ -120,3 +120,37 @@ blockquote {
   position: fixed; left: 14px; right: 14px; bottom: calc(16px + var(--safe-bottom)); z-index: 9;
   background: var(--ink); color: var(--sheet); padding: 12px 14px; border-radius: 10px; font-size: 14px;
 }
+
+/* Stage 4: the player and following lyrics */
+body.has-player { padding-bottom: calc(150px + var(--safe-bottom)); }
+.player {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--sheet);
+  border-top: 1px solid var(--gold); padding: 8px 14px calc(10px + var(--safe-bottom));
+  box-shadow: 0 -2px 10px rgba(43, 29, 14, .12);
+}
+.player[hidden] { display: none; }
+.ptitle {
+  display: block; font-family: "Cormorant", Georgia, serif; font-size: 20px; font-weight: 600; text-decoration: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 720px; margin: 0 auto;
+}
+#seek { display: block; width: 100%; max-width: 720px; margin: 6px auto; accent-color: var(--gold); height: 28px; }
+.pbuttons { display: flex; align-items: center; gap: 10px; max-width: 720px; margin: 0 auto; }
+.pbuttons button, .play, .shift button {
+  border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; min-width: 44px;
+  cursor: pointer; font-weight: 600; padding: 0 12px;
+}
+.pplay { min-width: 64px !important; font-size: 18px; }
+.ptime { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.listen { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; }
+.play.big { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; padding: 0 18px; background: var(--sheet); }
+.play:disabled { opacity: .45; cursor: default; }
+.piece { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.piece:last-child { border-bottom: none; }
+.piece .row { flex: 1; border-bottom: none; min-width: 0; }
+.shift { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 8px; font-size: 14px; color: var(--muted); }
+.shift .group { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.shift .group button { min-width: 40px; padding: 0 8px; margin-left: 2px; }
+.shift b { min-width: 1.6em; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sheet [data-start] { cursor: pointer; border-radius: 4px; }
+.sheet .now { background: rgba(168, 122, 34, .22); }
+.hint { font-size: 14px; color: var(--muted); background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }

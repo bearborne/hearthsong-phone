@@ -4,8 +4,10 @@ The phone side of Hearthsong (plan: `PHONE_COMPANION_PLAN.md` in the Hearthsong 
 server and no sign-in: it opens the backup Hearthsong writes into Google Drive each time it closes
 (`Drive\Hearthsong\Saved\Hearthsong backup.zip`) and keeps it on the phone, so it works offline.
 
-Stage 3 (now): library + full song pages + lyrics and chords, read-only.
-Next stages: listening copies and a player with following lyrics, slow + reverb, phone edits, pictures and audio.
+Stage 3: library + full song pages + lyrics and chords, read-only.
+Stage 4 (now): plays the listening copies (`Saved\Listening\<month>.zip`, picked with Open alongside the backup),
+with the lyrics lighting up along; Capo and Transpose for looking.
+Next stages: slow + reverb, phone edits, pictures and audio.
 
 ## Files
 
@@ -20,9 +22,10 @@ Next stages: listening copies and a player with following lyrics, slow + reverb,
 From the Hearthsong folder, the Browser pane's `hearthsong-phone` entry in `.claude/launch.json` serves this folder at
 http://localhost:8773. Tap Open and pick a `Hearthsong backup.zip`.
 
-## Putting it on the phone (not done yet: waits for the user's OK)
+## Putting it on the phone
 
-1. A GitHub repository (e.g. `hearthsong-phone`) with GitHub Pages on, like the Tarot app. The page holds no songs:
-   they only live in Drive and on the phone.
+1. It's online at https://bearborne.github.io/hearthsong-phone/ (repository bearborne/hearthsong-phone, GitHub Pages
+   from main). Push only when the user says so. The page holds no songs: they only live in Drive and on the phone.
 2. On the iPhone: open the page in Safari → Share → Add to Home Screen.
-3. Open it from the Home Screen → Open → Drive → Hearthsong → Saved → `Hearthsong backup.zip`.
+3. Open it from the Home Screen → Open → Drive → Hearthsong → Saved → `Hearthsong backup.zip` (and the month zips in
+   `Listening`, several can be picked at once).
