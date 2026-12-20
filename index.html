@@ -4,25 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hearthsong</title>
-<meta name="theme-color" content="#ecdfc0">
+<meta name="theme-color" content="#170f09">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hearthsong">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/CormorantGaramond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/AlegreyaSC-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <button class="back" id="back" hidden aria-label="Back">‹ Library</button>
-  <div class="saved" id="saved">Nothing opened yet</div>
-  <label class="open">Open<input type="file" id="picker" accept=".zip,application/zip" multiple hidden></label>
+  <div class="side"><button class="back" id="back" hidden aria-label="Back">‹ Library</button></div>
+  <div class="mark"><div class="wordmark">✦ Hearthsong ✦</div><div class="saved" id="saved">Nothing opened yet</div></div>
+  <div class="side right"><label class="open">Open<input type="file" id="picker" accept=".zip,application/zip" multiple hidden></label></div>
 </header>
 <div class="pending" id="pending" hidden></div>
 <main id="view"></main>
 <div class="player" id="player" hidden>
-  <a class="ptitle" id="ptitle" href="#"></a>
+  <div class="pline"><span class="pcover" id="pcover"></span><a class="ptitle" id="ptitle" href="#"></a></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
   <div class="pbuttons">
     <button id="pback" aria-label="Back 10 seconds">↺ 10</button>

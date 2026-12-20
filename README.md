@@ -18,7 +18,11 @@ Drive → Hearthsong → Changes; Hearthsong takes it in when it opens). Code in
 - `edits.js`: phone edits, adding pictures and audio, Send changes, space used.
 - `sw.js`: keeps the page on the phone for offline use. **Raise `VERSION` in it after changing any file.**
 - `manifest.webmanifest`, `icons/`: for "Add to Home Screen".
-- `fonts/`: Cormorant Garamond and Inter (credited in `CREDITS.md`).
+- `fonts/`, `art/paper.jpg`: the desktop's own fonts (cut to Latin, .woff2) and page paper (credited in `CREDITS.md`).
+
+Look: the desktop's Parchment look (walnut title bar, old paper, song page colours, cream cards). Library in List
+(ledger, songs fold open) or Grid (covers); the choice is kept. Covers come from the backup (`covers/<code>.png`,
+`covers/song-<id>.png`, drawn by Hearthsong on close); older backups show a letter instead.
 
 ## Trying it on the PC
 

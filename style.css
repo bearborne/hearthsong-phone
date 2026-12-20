@@ -1,218 +1,381 @@
-/* One calm parchment look (PHONE_COMPANION_PLAN.md section 3): Hearthsong's day parchment and brown ink,
-   Cormorant for names, Inter for small text and numbers, thin gold lines between sections. */
-@font-face { font-family: "Cormorant"; src: url("fonts/CormorantGaramond.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("fonts/Inter.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+/* The desktop's Parchment look, made small and cozy for the phone: the dark walnut title bar with the gold
+   wordmark, old paper, Cinzel and Alegreya SC headings, Cormorant names, Metamorphous writing, the song's own page
+   colour with cream cards, and the dark slate sound panel with gold. Fonts are the desktop's own, cut to Latin. */
+@font-face { font-family: "Cormorant"; src: url("fonts/CormorantGaramond.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Cinzel"; src: url("fonts/Cinzel.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Cinzel Decorative"; src: url("fonts/CinzelDecorative-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Alegreya SC"; src: url("fonts/AlegreyaSC-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Alegreya SC"; src: url("fonts/AlegreyaSC-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Alegreya"; src: url("fonts/Alegreya.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("fonts/EBGaramond.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Metamorphous"; src: url("fonts/Metamorphous.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Grenze Gotisch"; src: url("fonts/GrenzeGotisch.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Crimson Pro"; src: url("fonts/CrimsonPro.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
 
 :root {
+  /* the desktop's Parchment by day */
   --ground: #ecdfc0; --sheet: #f6ecd4; --alt: #efe2c4; --ink: #2b1d0e; --muted: #5c4529; --faint: #9c8762;
-  --border: #cdb68a; --gold: #a87a22; --accent: #8f2516;
+  --border: #cdb68a; --edge: #a8895a; --gold: #b8923f; --gold-light: #e2c27a; --accent: #8f2516;
+  /* the walnut frame and the slate panel */
+  --wood: #170f09; --wood-2: #241912; --slate: #1d1813; --slate-text: #e9dcbc; --slate-muted: #a8977a; --slate-line: #6b5530;
+  --night-track: #1c2333; --oxblood: #5a1f1a;
+  /* the page's own colour (song pages set these from the song's page colour) */
+  --page: transparent; --page-ink: var(--ink); --page-faint: var(--muted); --page-rule: var(--edge); --page-accent: var(--accent); --page-lit: rgba(184, 146, 63, .28);
+  --names: "Cormorant", "Palatino Linotype", Palatino, Georgia, serif;
+  --reading: "EB Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+  --labels: "Alegreya SC", "EB Garamond", Georgia, serif;
+  --numbers: "Alegreya", "EB Garamond", Georgia, serif;
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--ground); }
 body {
-  margin: 0; background: var(--ground); color: var(--ink);
-  font: 16px/1.5 "Inter", -apple-system, system-ui, sans-serif;
-  padding-bottom: calc(24px + var(--safe-bottom));
+  margin: 0; color: var(--ink); font: 17px/1.4 var(--reading);
+  padding-bottom: calc(24px + var(--safe-bottom)); min-height: 100vh;
+}
+/* the old paper, held still behind everything (a fixed layer: iPhones ignore background-attachment: fixed) */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: var(--ground) url("art/paper.jpg") center / cover no-repeat;
 }
 a { color: inherit; }
-button, input, label.open { font: inherit; color: inherit; }
+button, input, select, textarea, label.open { font: inherit; color: inherit; }
 
+/* --- the title bar: walnut, a gold hairline, the wordmark ------------------------------------------------- */
 .top {
-  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
-  padding: calc(8px + var(--safe-top)) 14px 8px; background: var(--ground); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
+  padding: calc(6px + var(--safe-top)) 10px 6px;
+  background: linear-gradient(var(--wood-2), var(--wood)); border-bottom: 1px solid var(--slate-line);
+  box-shadow: 0 1px 0 rgba(226, 194, 122, .25), 0 3px 8px rgba(23, 15, 9, .35);
 }
-.saved { flex: 1; font-size: 12px; line-height: 1.3; color: var(--muted); min-width: 0; }
-.back, .open {
-  border: 1px solid var(--border); background: var(--sheet); border-radius: 8px; padding: 8px 14px;
-  min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; font-weight: 500;
+.side { display: flex; min-width: 0; }
+.side.right { justify-content: flex-end; }
+.mark { text-align: center; min-width: 0; }
+.wordmark { font-family: "Cinzel Decorative", "Cinzel", serif; font-weight: 700; font-size: 18px; letter-spacing: .04em;
+  color: var(--gold-light); line-height: 1.15; white-space: nowrap; }
+.saved { font-family: var(--numbers); font-size: 11.5px; line-height: 1.2; color: var(--slate-muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.top .back, .top .open {
+  font-family: var(--labels); font-size: 14px; color: var(--slate-text); background: transparent;
+  border: 1px solid var(--slate-line); border-radius: 3px; padding: 0 10px; min-height: 34px;
+  display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap;
 }
-.back { padding-left: 10px; }
+.top .back:active, .top .open:active { background: #2a2119; border-color: var(--gold-light); }
 .back[hidden] { display: none; }
 
-main { max-width: 720px; margin: 0 auto; padding: 0 14px; }
+main { max-width: 720px; margin: 0 auto; padding: 0 12px; }
 
-h1, h2, .name, .chordnames { font-family: "Cormorant", Georgia, serif; }
-h1 { font-size: 34px; line-height: 1.1; font-weight: 600; margin: 22px 0 4px; }
+/* --- headings, as in the library: SONGS 1 over a thin rule ---------------------------------------------------- */
+h1 { font-family: var(--names); font-size: 30px; line-height: 1.1; font-weight: 700; margin: 14px 0 2px; }
 h2 {
-  font-size: 21px; font-weight: 600; margin: 26px 0 8px; padding-top: 14px;
-  border-top: 1px solid var(--gold); color: var(--ink);
+  font-family: var(--labels); font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase;
+  margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--edge); color: var(--ink);
 }
-section:first-of-type h2 { border-top-color: transparent; padding-top: 0; }
-.page section:first-of-type h2 { border-top-color: var(--gold); padding-top: 14px; }
+h2 .count { font-family: var(--numbers); font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
 
-.tools { position: sticky; top: calc(61px + var(--safe-top)); z-index: 4; background: var(--ground); padding: 12px 0 6px; }
-input[type=search] {
-  width: 100%; border: 1px solid var(--border); border-radius: 10px; background: var(--sheet);
-  padding: 11px 14px; font-size: 16px; /* 16px: iPhone doesn't zoom in */
+/* --- the library's search bar: the dark plate with the gold diamonds ------------------------------------------ */
+.tools { position: sticky; top: calc(56px + var(--safe-top)); z-index: 4; padding: 8px 0 4px; }
+.tools::before { content: ""; position: absolute; inset: 0 -12px; z-index: -1; background: var(--ground) url("art/paper.jpg") center top / 720px auto; opacity: .97; }
+.plate {
+  position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
+  background: var(--slate); border: 1px solid var(--slate-line); border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(23, 15, 9, .8), 0 1px 3px rgba(23, 15, 9, .3);
 }
-.chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+.plate::before, .plate::after { content: "◆"; position: absolute; top: 50%; transform: translateY(-50%); font-size: 7px; color: var(--gold); }
+.plate::before { left: 5px; } .plate::after { right: 5px; }
+.plate .glass { color: var(--gold-light); font-size: 14px; flex: none; }
+input[type=search] {
+  flex: 1; min-width: 0; height: 26px; border: none; border-bottom: 1px solid var(--slate-line); border-radius: 0;
+  background: transparent; color: var(--gold-light); padding: 0 2px; outline: none;
+  font-family: var(--reading); font-size: 16px; /* 16px: iPhone doesn't zoom in */
+  -webkit-appearance: none; appearance: none;
+}
+input[type=search]::placeholder { color: #8a7650; font-style: italic; }
+input[type=search]:focus { border-bottom-color: var(--gold-light); }
+.plate .totals { flex: none; font-family: var(--names); font-size: 15px; font-weight: 600; color: var(--slate-text); white-space: nowrap; }
+.plate .totals i { font-style: normal; color: var(--gold-light); font-size: 11px; margin: 0 4px; }
+
+.bar { display: flex; align-items: center; gap: 8px; padding-top: 6px; }
+.chips { flex: 1; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: none; border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 6px 12px;
-  font-size: 14px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer;
+  flex: none; border: 1px solid var(--edge); background: rgba(246, 236, 212, .55); border-radius: 999px; padding: 0 10px;
+  font-family: var(--labels); font-size: 13.5px; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; cursor: pointer;
 }
-.chip.on { background: var(--sheet); border-color: var(--gold); font-weight: 600; }
+.chip.on { background: var(--oxblood); border-color: var(--oxblood); color: #f0e3c4; }
+.views { flex: none; display: inline-flex; border: 1px solid var(--edge); border-radius: 3px; overflow: hidden; }
+.views button { border: none; background: rgba(246, 236, 212, .55); width: 34px; height: 30px; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.views button + button { border-left: 1px solid var(--edge); }
+.views button.on { background: var(--oxblood); color: var(--gold-light); }
+.views svg { width: 16px; height: 16px; }
 
+/* --- covers: the desktop's own pictures (from the backup), or a letter on the status colour ------------------- */
+.cover { flex: none; position: relative; display: inline-block; width: 38px; height: 38px; }
+.cover img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.cover .letter {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: "Grenze Gotisch", serif; font-weight: 600; font-size: 24px; color: #f3e6c4;
+  background: var(--tint, #6b4e33); border: 1px solid rgba(43, 29, 14, .45); border-radius: 2px;
+  box-shadow: inset 0 0 0 2px rgba(246, 236, 212, .18);
+}
+.cover.has-img .letter { display: none; }
+/* a song is a little stack of pages, as on the desktop */
+.cover.song::before, .cover.song::after {
+  content: ""; position: absolute; inset: 0; background: #efe6cf; border: 1px solid #b8a27a; border-radius: 1px;
+}
+.cover.song::before { transform: translate(4px, -4px); }
+.cover.song::after { transform: translate(2px, -2px); }
+.cover.song img, .cover.song .letter { position: relative; z-index: 1; }
+.cover.song .letter { position: absolute; z-index: 1; }
+
+/* --- list view: the ledger ------------------------------------------------------------------------------------- */
+.ledger-head {
+  display: flex; justify-content: space-between; margin: 8px 0 2px; padding: 4px 14px; border-radius: 4px;
+  background: var(--oxblood); color: #e9d6b0; font-family: var(--labels); font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgba(23, 15, 9, .5);
+}
 .rows { display: flex; flex-direction: column; }
 .row {
-  display: flex; align-items: center; gap: 12px; padding: 12px 4px; min-height: 52px;
-  text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  display: flex; align-items: center; gap: 10px; padding: 5px 4px; min-height: 48px;
+  text-decoration: none; border-bottom: 1px solid rgba(168, 137, 90, .45);
 }
-.row:last-child { border-bottom: none; }
-.row:active { background: var(--alt); }
-.row .name { flex: 1; font-size: 21px; font-weight: 600; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
-.row .meta { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.row .num { font-size: 13px; color: var(--faint); width: 1.4em; text-align: right; font-variant-numeric: tabular-nums; }
-.label { display: block; font-family: "Inter", sans-serif; font-size: 13px; font-weight: 400; color: var(--muted); }
+.row:active { background: rgba(90, 31, 26, .12); }
+.row .name { flex: 1; font-family: var(--names); font-size: 20px; font-weight: 600; line-height: 1.15; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.row .meta { font-family: var(--numbers); font-size: 15px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.row .num { font-family: var(--numbers); font-size: 13px; color: var(--faint); width: 1.2em; text-align: right; }
+.label { display: block; font-family: var(--reading); font-size: 13px; font-weight: 400; font-style: italic; color: var(--muted); }
+.songrow { display: flex; align-items: center; }
+.songrow .row { flex: 1; min-width: 0; }
+.fold { flex: none; width: 26px; height: 48px; border: none; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 0;
+  transition: transform .15s; }
+.fold.open { transform: rotate(90deg); }
+.subrows { padding-left: 26px; }
+.subrows .row { min-height: 40px; }
+.subrows .cover { width: 28px; height: 28px; }
+.subrows .cover .letter { font-size: 17px; }
+.subrows .name { font-size: 17px; }
+
+/* --- grid view: covers in threes, the name under each ----------------------------------------------------------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 10px; padding: 4px 2px 2px; }
+.tile { display: flex; flex-direction: column; align-items: center; text-decoration: none; min-width: 0; text-align: center; }
+.tile .cover { width: 100%; height: auto; aspect-ratio: 1; }
+.tile .cover.song { width: calc(100% - 6px); margin: 6px 6px 0 0; }
+.tile .cover .letter { font-size: 44px; }
+.tile .name { margin-top: 5px; font-family: var(--names); font-size: 16px; font-weight: 600; line-height: 1.1; width: 100%;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.tile .meta { font-family: var(--numbers); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.tile:active .cover { filter: brightness(.92); }
 
 .dot {
-  flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(43, 29, 14, .35);
+  flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(43, 29, 14, .4);
 }
 
-.subtitle { margin: 0 0 8px; font-family: "Cormorant", Georgia, serif; font-size: 20px; font-style: italic; color: var(--muted); }
-.facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+/* --- a song's page: its own colour, the gothic title with a gold first letter, cream cards ---------------------- */
+body.paged::before { background: var(--page); }
+body.paged { color: var(--page-ink); }
+.page { padding-bottom: 8px; }
+.songtitle { text-align: center; margin: 12px 0 0; }
+.songtitle h1 { font-family: "Grenze Gotisch", serif; font-weight: 500; font-size: 40px; line-height: 1.05; margin: 0; color: var(--page-ink); }
+.songtitle h1 .initial { color: var(--page-accent); font-weight: 700; font-size: 1.3em; }
+.songtitle .subtitle { color: var(--page-faint); }
+.page .titlerow { display: flex; align-items: flex-start; gap: 8px; }
+.page .titlerow h1 { flex: 1; min-width: 0; color: var(--page-ink); }
+.subtitle { margin: 2px 0 4px; font-family: var(--names); font-size: 18px; font-style: italic; color: var(--page-faint); }
+.subtitle a { color: inherit; }
+.facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 6px 0 2px; }
+.memohead .facts { justify-content: flex-start; }
 .fact {
-  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px;
-  border: 1px solid var(--border); border-radius: 999px; background: var(--sheet);
+  display: inline-flex; align-items: center; gap: 5px; font-family: var(--labels); font-size: 13px; padding: 1px 9px;
+  border: 1px solid color-mix(in srgb, var(--page-rule) 80%, transparent); border-radius: 999px; color: var(--page-ink);
+  background: color-mix(in srgb, var(--page-ink) 7%, transparent);
 }
-.stars { color: var(--gold); letter-spacing: 1px; }
-.stars .off { color: var(--border); }
-.info { color: var(--muted); font-style: italic; }
+.stars { color: var(--gold); letter-spacing: 1px; font-family: var(--reading); }
+.stars .off { color: color-mix(in srgb, var(--page-faint) 45%, transparent); }
+.info { color: var(--page-faint); font-style: italic; text-align: center; margin: 4px 0; }
 .text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.small { font-size: 13px; color: var(--muted); }
-.empty { color: var(--muted); text-align: center; margin: 40px 0; }
+.small { font-family: var(--labels); font-size: 13px; color: var(--muted); }
+.empty { color: var(--page-faint); text-align: center; margin: 40px 0; font-style: italic; }
+.editrow { display: flex; justify-content: center; gap: 6px; margin: 8px 0 4px; }
 
-.chordset { margin-bottom: 14px; }
-.chordnames { font-size: 26px; font-weight: 600; color: var(--accent); line-height: 1.25; }
+/* a section: a cream card on the page colour, its name in small capitals over a gold rule */
+.card {
+  margin: 10px 0; padding: 8px 12px 10px; color: var(--ink);
+  background: linear-gradient(#f3e8cc, #ecdfbf); border: 1px solid #d3bd8f; border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(255, 250, 235, .5) inset, 0 2px 6px rgba(23, 15, 9, .22);
+}
+.card h2 { display: flex; align-items: center; gap: 6px; border-bottom-color: var(--gold); margin: 0 0 6px; font-size: 14px; letter-spacing: .06em; text-transform: none; font-variant: small-caps; }
+.card h2::before { content: "✦"; color: var(--gold); font-size: 11px; }
+.card .written, .card .text { font-family: "Metamorphous", var(--reading); font-size: 14px; line-height: 1.5; }
+
+.chordset { margin-bottom: 6px; }
+.chordnames { font-family: "Crimson Pro", var(--reading); font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1.2; }
 
 .steps { list-style: none; padding: 0; margin: 0; }
-.steps li { display: flex; gap: 10px; padding: 6px 0; }
-.steps li.done { color: var(--faint); text-decoration: line-through; }
-.tick { flex: none; color: var(--gold); }
+.steps li { display: flex; align-items: center; gap: 6px; padding: 1px 0; font-family: "Metamorphous", var(--reading); font-size: 14px; }
+.steps li.done span:not(.newtag) { color: var(--faint); text-decoration: line-through; }
+.steps .tick { flex: none; border: none; background: none; font: 20px/1 var(--reading); padding: 0; min-width: 34px; min-height: 34px; cursor: pointer; color: var(--gold); }
+.steps .tick[disabled] { cursor: default; opacity: .6; }
 
-.fragment, .entry { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
-.fragment:last-child, .entry:last-child { border-bottom: none; }
-audio { width: 100%; margin-top: 6px; }
+.fragment, .entry { padding: 5px 0; border-bottom: 1px dotted var(--border); }
+.fragment:last-of-type, .entry:last-of-type { border-bottom: none; }
+audio { width: 100%; height: 36px; margin-top: 4px; }
 
-.inspo { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.inspo img { width: 100%; border-radius: 6px; border: 1px solid var(--border); background: var(--alt); min-height: 60px; }
+.inspo { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.inspo img { width: 100%; border: 1px solid var(--edge); background: var(--alt); min-height: 60px; display: block; }
+.inspo figure { margin: 0; }
 blockquote {
-  grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-left: 2px solid var(--gold);
-  font-family: "Cormorant", Georgia, serif; font-size: 19px; font-style: italic; white-space: pre-wrap;
+  grid-column: 1 / -1; margin: 0; padding: 4px 10px; border-left: 2px solid var(--gold);
+  font-family: var(--names); font-size: 18px; font-style: italic; white-space: pre-wrap;
 }
 
-.sheet {
-  margin-top: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 14px; line-height: 1.45;
-  overflow-x: auto; background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
-}
-.line { white-space: pre; }
-.line.chord { color: var(--accent); font-weight: 600; }
-.line.gap { height: .8em; }
-
-.welcome { text-align: center; padding: 48px 12px; }
-.welcome img { border-radius: 22px; box-shadow: 0 2px 10px rgba(43, 29, 14, .2); }
-.welcome h1 { margin-top: 16px; }
-.hint { color: var(--muted); font-size: 14px; }
-
-.notice {
-  position: fixed; left: 14px; right: 14px; bottom: calc(16px + var(--safe-bottom)); z-index: 9;
-  background: var(--ink); color: var(--sheet); padding: 12px 14px; border-radius: 10px; font-size: 14px;
-}
-
-/* Stage 4: the player and following lyrics */
-body.has-player { padding-bottom: calc(150px + var(--safe-bottom)); }
-.player {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--sheet);
-  border-top: 1px solid var(--gold); padding: 8px 14px calc(10px + var(--safe-bottom));
-  box-shadow: 0 -2px 10px rgba(43, 29, 14, .12);
-}
-.player[hidden] { display: none; }
-.ptitle {
-  display: block; font-family: "Cormorant", Georgia, serif; font-size: 20px; font-weight: 600; text-decoration: none;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 720px; margin: 0 auto;
-}
-#seek { display: block; width: 100%; max-width: 720px; margin: 6px auto; accent-color: var(--gold); height: 28px; }
-.pbuttons { display: flex; align-items: center; gap: 8px; max-width: 720px; margin: 0 auto; }
-.pbuttons button, .play, .shift button {
-  border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; min-width: 44px;
-  cursor: pointer; font-weight: 600; padding: 0 12px;
-}
-.pplay { min-width: 64px !important; font-size: 18px; }
-.pbuttons button, .ptime { white-space: nowrap; }
-.ptime { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.listen { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; }
-.play.big { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; padding: 0 18px; background: var(--sheet); }
-.play:disabled { opacity: .45; cursor: default; }
-.piece { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.piece { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid rgba(168, 137, 90, .45); }
 .piece:last-child { border-bottom: none; }
 .piece .row { flex: 1; border-bottom: none; min-width: 0; }
-.shift { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 8px; font-size: 14px; color: var(--muted); }
-.shift .group { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.shift .group button { min-width: 40px; padding: 0 8px; margin-left: 2px; }
-.shift b { min-width: 1.6em; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
-.sheet [data-start] { cursor: pointer; border-radius: 4px; }
-.sheet .now { background: rgba(168, 122, 34, .22); }
-.hint { font-size: 14px; color: var(--muted); background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.piece .row .name { font-size: 18px; }
+.piece .cover { width: 32px; height: 32px; }
+.piece .cover .letter { font-size: 19px; }
 
-/* Stage 5: slow + reverb, folded into the player bar */
-body.has-player.has-sound { padding-bottom: calc(330px + var(--safe-bottom)); }
-.psound { font-size: 13px; font-weight: 500 !important; padding: 0 10px !important; }
-.psound.on { border-color: var(--gold) !important; background: var(--sheet) !important; color: var(--accent); }
-.sound { max-width: 720px; margin: 8px auto 0; padding-top: 8px; border-top: 1px solid var(--border); }
+/* --- a memo's lyrics page: Metamorphous words, Crimson chords over them, gold leaf on the line being sung -------- */
+.memohead { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.memohead .cover { width: 56px; height: 56px; }
+.memohead .cover .letter { font-size: 34px; }
+.memohead .titles { flex: 1; min-width: 0; }
+.memohead h1 { margin: 0; font-size: 26px; color: var(--page-ink); }
+.listen { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+.listen .small { color: var(--page-faint); }
+.shift { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 2px 0 6px; font-family: var(--labels); font-size: 14px; color: var(--muted); }
+.shift .group { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.shift b { min-width: 1.5em; text-align: center; color: var(--ink); font-family: var(--numbers); }
+.keyline { font-family: var(--labels); font-size: 13px; color: var(--muted); }
+.sheet { margin-top: 4px; font-family: "Metamorphous", var(--reading); font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.line { padding: 1px 6px; border-radius: 3px; }
+.line.gap { height: .7em; }
+.line.chordonly { font-family: "Crimson Pro", var(--reading); font-weight: 700; color: var(--accent); white-space: pre; font-size: 15px; }
+.line.paired { padding-top: 1.05em; }
+.seg { display: inline-block; position: relative; white-space: pre; }
+.seg .ch { position: absolute; left: 0; bottom: 100%; font-family: "Crimson Pro", var(--reading); font-weight: 700; font-size: 14px;
+  line-height: 1.1; color: var(--accent); white-space: nowrap; }
+.seg.wide { padding-right: .35em; }
+.sheet [data-start] { cursor: pointer; }
+.sheet .now { background: linear-gradient(90deg, rgba(226, 194, 122, .55), rgba(226, 194, 122, .25)); box-shadow: inset 2px 0 0 var(--gold); }
+
+.welcome { text-align: center; padding: 40px 12px; }
+.welcome img { border-radius: 18px; box-shadow: 0 2px 10px rgba(43, 29, 14, .3); }
+.welcome h1 { font-family: "Cinzel Decorative", "Cinzel", serif; font-size: 26px; margin-top: 14px; }
+.hint { font-size: 15px; color: var(--muted); background: rgba(246, 236, 212, .75); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; margin: 8px 0; }
+
+.notice {
+  position: fixed; left: 12px; right: 12px; top: calc(62px + var(--safe-top)); z-index: 9;  /* under the title bar: never over the player */
+  background: var(--slate); color: var(--slate-text); border: 1px solid var(--gold); padding: 10px 12px; border-radius: 4px; font-size: 15px;
+}
+
+/* --- buttons on the paper: the desktop's cream pills with small capitals -------------------------------------- */
+button.primary, .pending button, .formbuttons button, .addform button, .wide, .addfile, .editbtn, .play, .shift button, .sound-buttons button {
+  font-family: var(--labels); font-size: 14.5px; color: var(--ink);
+  border: 1px solid var(--edge); background: linear-gradient(#f6ecd4, #e9dab5); border-radius: 8px; min-height: 36px; padding: 0 12px;
+  cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: 0 1px 0 rgba(255, 250, 235, .6) inset, 0 1px 2px rgba(23, 15, 9, .18);
+}
+button:active { filter: brightness(.93); }
+button.primary { background: linear-gradient(#6b2620, var(--oxblood)); border-color: var(--gold); color: #f3e2b3; }
+.play { min-width: 36px; padding: 0 10px; color: var(--accent); }
+.play.big { font-size: 15px; padding: 0 16px; }
+.play:disabled { opacity: .45; cursor: default; }
+.shift button { min-width: 32px; min-height: 30px; padding: 0 6px; border-radius: 4px; }
+.editbtn { min-height: 32px; }
+
+/* --- the player bar: walnut, cream, a gold-ringed play button, the starry night track --------------------------- */
+.player {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; color: var(--slate-text);
+  background: linear-gradient(var(--wood-2), var(--wood)); border-top: 1px solid var(--slate-line);
+  box-shadow: 0 -1px 0 rgba(226, 194, 122, .25), 0 -3px 10px rgba(23, 15, 9, .35);
+  padding: 6px 12px calc(8px + var(--safe-bottom));
+}
+.player[hidden] { display: none; }
+.pline { display: flex; align-items: center; gap: 8px; max-width: 720px; margin: 0 auto; }
+.pcover .cover { width: 26px; height: 26px; }
+.pcover .cover .letter { font-size: 16px; }
+.ptitle {
+  flex: 1; min-width: 0; font-family: var(--names); font-size: 18px; font-weight: 600; text-decoration: none; color: #f3e6c4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: 26px; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 4px; border: 1px solid var(--slate-line);
+  background: radial-gradient(circle at 20% 40%, #fff6 0 1px, transparent 1.5px) 0 0 / 23px 8px,
+              radial-gradient(circle at 60% 70%, #fff4 0 1px, transparent 1.5px) 0 0 / 37px 8px, var(--night-track);
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff3c4, #e8b04a 55%, #a87a22); border: 1px solid #6b4a1e;
+  box-shadow: 0 0 6px rgba(232, 176, 74, .7);
+}
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; border: 1px solid var(--slate-line); background: var(--night-track); }
+input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #e8b04a; border: 1px solid #6b4a1e; }
+#seek { display: block; max-width: 720px; margin: 2px auto; }
+.pbuttons { display: flex; align-items: center; gap: 8px; max-width: 720px; margin: 0 auto; }
+.pbuttons button {
+  font-family: var(--labels); font-size: 14px; color: var(--slate-text); background: #2a2f38; border: 1px solid #4d4330;
+  border-radius: 4px; min-height: 36px; min-width: 40px; padding: 0 10px; cursor: pointer; white-space: nowrap;
+}
+.pbuttons .pplay {
+  width: 46px; height: 46px; min-width: 46px; border-radius: 50%; font-size: 17px; padding: 0;
+  background: radial-gradient(circle at 50% 35%, #2e261d, #15100b); color: #f3e6c4; border: 2px solid var(--gold);
+  box-shadow: 0 0 0 1px #3a2a14, 0 0 8px rgba(226, 194, 122, .35);
+}
+.ptime { margin-left: auto; font-family: var(--numbers); font-size: 14px; color: #f3e6c4; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.psound.on { border-color: var(--gold) !important; background: #4a3c1f !important; color: #f3e2b3 !important; }
+
+/* the Sound panel, folded into the bar: Cinzel heading, small-capital labels */
+.sound { max-width: 720px; margin: 8px auto 0; padding-top: 6px; border-top: 1px solid var(--slate-line); }
 .sound[hidden] { display: none; }
-.sound .slider { display: block; margin: 4px 0; font-size: 14px; color: var(--muted); }
-.sound .slider b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.sound input[type=range] { display: block; width: 100%; height: 32px; accent-color: var(--gold); }
-.sound .check { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; }
-.sound .check input { width: 20px; height: 20px; accent-color: var(--gold); }
-.sound-buttons { display: flex; gap: 10px; margin: 6px 0 2px; }
-.sound-buttons button { flex: 1; border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
-#slowed { background: var(--sheet); border-color: var(--gold); }
+.sound::before { content: "Sound"; display: block; text-align: center; font-family: "Cinzel", serif; font-weight: 700; font-size: 16px;
+  letter-spacing: .08em; color: var(--gold-light); margin-bottom: 2px; }
+.sound .slider { display: block; margin: 2px 0; font-family: var(--labels); font-size: 14px; color: var(--slate-muted); }
+.sound .slider span { display: flex; justify-content: space-between; }
+.sound .slider b { color: var(--slate-text); font-family: var(--numbers); font-weight: 400; }
+.sound .check { display: flex; align-items: center; gap: 8px; min-height: 34px; font-family: var(--labels); font-size: 14px; color: var(--slate-text); }
+.sound .check input { width: 18px; height: 18px; accent-color: var(--gold); }
+.sound-buttons { display: flex; gap: 8px; margin: 6px 0 2px; }
+.sound-buttons button { flex: 1; background: transparent; color: var(--slate-text); border-color: var(--slate-line); box-shadow: none; border-radius: 3px; }
+#slowed { background: var(--gold); border-color: var(--gold); color: #1d1409; }
+.sound .small { color: var(--slate-muted); font-size: 12.5px; margin: 4px 0 0; }
 
-/* Stages 6–9: editing on the phone, sending changes */
+/* --- editing on the phone, sending changes ---------------------------------------------------------------------- */
 .pending {
-  display: flex; align-items: center; gap: 10px; justify-content: space-between; max-width: 720px; margin: 10px auto 0;
-  padding: 8px 12px; background: var(--sheet); border: 1px solid var(--gold); border-radius: 8px; font-size: 14px;
+  display: flex; align-items: center; gap: 10px; justify-content: space-between; max-width: 720px; margin: 8px auto 0;
+  padding: 5px 6px 5px 12px; background: rgba(246, 236, 212, .85); border: 1px solid var(--gold); border-radius: 4px;
+  font-family: var(--labels); font-size: 14px;
 }
 .pending[hidden] { display: none; }
-body > .pending { margin: 10px 14px 0; }
-@media (min-width: 748px) { body > .pending { margin: 10px auto 0; } }
-button.primary, .pending button, .formbuttons button, .addform button, .wide, .addfile, .editbtn {
-  border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; padding: 0 14px;
-  font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
-}
-button.primary { background: var(--accent); border-color: var(--accent); color: #f6ecd4; }
-.titlerow { display: flex; align-items: flex-start; gap: 10px; }
-.titlerow h1 { flex: 1; min-width: 0; }
-.editbtn { margin-top: 24px; background: var(--sheet); }
-.editnote { margin: 28px 0 10px; text-align: center; }
-.editform { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
-.field { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); flex: 1; min-width: 0; }
+body > .pending { margin: 8px 12px 0; }
+@media (min-width: 744px) { body > .pending { margin: 8px auto 0; } }
+.editform { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 2px; font-family: var(--labels); font-size: 13px; color: var(--muted); flex: 1; min-width: 0; letter-spacing: .04em; }
 .field input, .field textarea, .addform input, .addform textarea, .addform select, .lyricsbox {
-  font: inherit; font-size: 16px; color: var(--ink); background: var(--sheet); border: 1px solid var(--border);
-  border-radius: 8px; padding: 9px 10px; width: 100%; min-height: 44px;
+  font-family: "Metamorphous", var(--reading); font-size: 16px; color: var(--ink); background: #fbf4e2; border: 1px solid var(--edge);
+  border-radius: 6px; padding: 6px 9px; width: 100%; min-height: 40px; box-shadow: inset 0 1px 2px rgba(43, 29, 14, .12);
 }
 .fields { display: flex; gap: 8px; }
-.formbuttons { display: flex; gap: 10px; margin: 6px 0; }
+.formbuttons { display: flex; gap: 8px; margin: 4px 0; }
 .formbuttons button { flex: 1; }
-.addform { display: flex; gap: 8px; margin: 10px 0; }
+.addform { display: flex; gap: 6px; margin: 6px 0 2px; }
 .addform.col { flex-direction: column; }
 .addform input { flex: 1; }
-.addfile { margin: 8px 8px 0 0; background: var(--sheet); color: var(--accent); }
-.wide { width: 100%; margin: 4px 0 10px; background: var(--sheet); }
-.newtag { margin-left: 8px; font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 10px; padding: 0 6px; white-space: nowrap; }
-.steps .tick { border: none; background: none; font: inherit; font-size: 20px; line-height: 1; padding: 0 4px; min-width: 32px; cursor: pointer; color: inherit; }
-.memoedit { margin: 14px 0; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; }
+.addfile { margin: 6px 6px 0 0; color: var(--accent); }
+.wide { width: 100%; margin: 4px 0 8px; }
+.newtag { margin-left: 6px; font-family: var(--labels); font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 10px; padding: 0 6px; white-space: nowrap; }
+.memoedit { margin: 8px 0; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
-.starrow { display: flex; gap: 4px; }
-.star { font-size: 28px; border: none; background: none; color: var(--border); min-width: 44px; min-height: 44px; cursor: pointer; }
+.starrow { display: flex; gap: 2px; }
+.star { font-size: 26px; border: none; background: none; color: var(--border); min-width: 40px; min-height: 40px; cursor: pointer; padding: 0; }
 .star.on { color: var(--gold); }
-.remove { margin-left: 8px; font-size: 13px; min-height: 32px; }
-.steps .tick[disabled] { cursor: default; opacity: .6; }
-.inspo figure { margin: 0; }
+.remove { margin-left: 6px; font-size: 13px; min-height: 28px; }
 button.link { border: none; background: none; padding: 0 4px; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }
-.lyricsbox { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; /* 16px: iPhone doesn't zoom in */ line-height: 1.5;
-  min-height: 55vh; white-space: pre; overflow-x: auto; margin: 10px 0; }
-.storage { text-align: center; margin: 30px 0 10px; }
+.lyricsbox { font-family: "Courier Prime", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; /* 16px: iPhone doesn't zoom in */
+  line-height: 1.45; min-height: 55vh; white-space: pre; overflow-x: auto; margin: 8px 0; }
+.storage { text-align: center; margin: 20px 0 8px; }
+.storage, .storage .link { font-family: var(--labels); font-size: 13px; color: var(--muted); }

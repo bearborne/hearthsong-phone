@@ -138,8 +138,79 @@ function notice(text) {
   setTimeout(() => box.remove(), 6000);
 }
 
-function section(title, body) {
-  return body ? `<section><h2>${esc(title)}</h2>${body}</section>` : "";
+function section(title, body) {  // one of a page's sections: a cream card, as on the desktop's song page
+  return body ? `<section class="card"><h2>${esc(title)}</h2>${body}</section>` : "";
+}
+
+// --- The desktop's look: page colours, covers ---------------------------------------------------------------
+
+// A song's page colour (theme.py PAGE_COLORS with its day palette, PAGE_PALETTES): ground, accent (its first letter
+// and chords), the line being sung, ink, faint ink, rules
+const PAGE = {
+  deeper: ["#d6bf8f", "#8f2516", "#ecd799", "#2b1d0e", "#5b4a32", "#b27252"], leather: ["#5b3d24", "#e8b04a", "#543b1f", "#f0e3c4", "#c3b194", "#a97c39"],
+  oxblood: ["#5a1f1a", "#e8b04a", "#7c4226", "#f0e3c4", "#c3a891", "#a86f34"], slate: ["#38414d", "#e8794f", "#403637", "#f0dfc4", "#b9b0a0", "#99604e"],
+  moss: ["#3e4a33", "#e8a24f", "#444128", "#f0e2c4", "#bbb498", "#9c7a42"], charcoal: ["#2a2622", "#e8794f", "#5b3c2e", "#f0dfc4", "#b5a893", "#92543b"],
+  midnight: ["#1f2a44", "#e8b04a", "#534d46", "#f0e3c4", "#b1ac9e", "#8e7447"], indigo: ["#2c2f5e", "#e8b04a", "#594e59", "#f0e3c4", "#b5ada5", "#937653"],
+  brick: ["#7d2e24", "#f0c869", "#683623", "#f1e4c6", "#d1b199", "#bc834a"], smoke: ["#536474", "#f4d58a", "#515756", "#f1e5c8", "#e8ddc3", "#aca280"],
+  bottle: ["#1f3a2b", "#e8b04a", "#4f5632", "#f0e3c4", "#b1b096", "#8e7b3c"], burgundy: ["#4a1626", "#e8b04a", "#733e2f", "#f0e3c4", "#bea695", "#a16b3a"],
+  aubergine: ["#3a2440", "#e8b04a", "#674843", "#f0e3c4", "#b9aa9c", "#9a7146"], walnut: ["#3d2b1f", "#e8b04a", "#694e2a", "#f0e3c4", "#baac92", "#9b7437"],
+  prussian: ["#1c3040", "#e8a24f", "#514e44", "#f0e2c4", "#b0ad9c", "#8c6f48"], teal: ["#1d3f3e", "#e8b04a", "#313d2e", "#f0e3c4", "#b1b29c", "#8d7d45"],
+  sepia: ["#6b4e33", "#f0c869", "#5f482c", "#f1e4c6", "#d6c6a9", "#b49151"], olive: ["#4a4a2c", "#e8b04a", "#4b4323", "#f0e3c4", "#c2b899", "#a1823c"],
+  ash: ["#4a4744", "#e8794f", "#4b3932", "#f0dfc4", "#c2b4a0", "#a1624a"], gold: ["#c8a865", "#8f2516", "#e7ce88", "#2b1d0e", "#4e3c21", "#ac663e"],
+};
+const GROUNDS = Object.values(PAGE).filter(p => p[3] !== "#2b1d0e").map(p => p[0]);  // the dark ones: a cream letter reads on them
+
+function pageColour(key) {  // the page takes a song's colour, or stays old paper
+  const p = PAGE[key];
+  document.body.classList.toggle("paged", !!p);
+  const names = ["--page", "--page-accent", "--page-lit", "--page-ink", "--page-faint", "--page-rule"];
+  names.forEach((name, i) => p ? document.body.style.setProperty(name, p[i]) : document.body.style.removeProperty(name));
+}
+
+const STATUS_WORDS = { concept: "Concept", draft: "Draft", "in progress": "In progress", polishing: "Polishing", finished: "Finished" };
+
+function seeded(text) {  // the same number for the same text, so a cover's colour never changes
+  let h = 0;
+  for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+// A song's or memo's cover: the desktop's own picture from the backup (covers/…png), else its first letter
+// on a colour (the song's page colour, or one picked by its code), framed in its status colour
+function cover(kind, item) {
+  const name = kind === "song" ? `covers/song-${item.id}.png` : `covers/${item.code}.png`;
+  const have = state.entries?.has(name);
+  const tint = kind === "song" ? (PAGE[item.page_color]?.[0] || GROUNDS[seeded(item.id) % GROUNDS.length])
+                               : GROUNDS[seeded(item.code) % GROUNDS.length];
+  const ring = kind === "memo" && STATUS_COLORS[item.status] ? `;border:2px solid ${STATUS_COLORS[item.status]}` : "";
+  const letter = (String(item.title || "?").match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase();
+  return `<span class="cover${kind === "song" ? " song" : ""}"${have ? ` data-cover="${name}"` : ""}><span class="letter" style="--tint:${tint}${ring}">${esc(letter)}</span></span>`;
+}
+
+async function fillCovers(root = view) {
+  for (const el of root.querySelectorAll("[data-cover]")) {
+    const name = el.dataset.cover;
+    el.removeAttribute("data-cover");
+    try {
+      const url = await fileUrl(name);
+      if (!url) continue;
+      const img = new Image();
+      img.alt = "";
+      img.decoding = "async";
+      img.onload = () => el.classList.add("has-img");
+      img.src = url;
+      el.prepend(img);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+}
+
+const songLength = (song, byCode) => song.pieces.reduce((t, p) => t + (byCode.get(p.memo)?.length || 0), 0);
+
+function totalWords(seconds) {  // "18 m", "2 h 5 m", as the desktop's search plate says it
+  const m = Math.round(seconds / 60);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} m` : `${m} m`;
 }
 
 // --- Screens ---------------------------------------------------------------------------------------------
@@ -152,6 +223,7 @@ function render() {
   back.hidden = !kind || !data;
   back.textContent = trail.length > 1 ? "‹ Back" : "‹ Library";
   updatePending();
+  pageColour(null);
   if (!data) return welcome();
   updateBar();
   if (kind === "song") return songPage(data.songs.find(s => String(s.id) === id));
@@ -163,7 +235,7 @@ function render() {
 function welcome() {
   view.innerHTML = `
     <div class="welcome">
-      <img src="icons/icon-192.png" alt="" width="96" height="96">
+      <img src="icons/icon-192.png" alt="" width="88" height="88">
       <h1>Hearthsong</h1>
       <p>Tap <b>Open</b>, then go to <b>Drive → Hearthsong → Saved</b> and pick <b>Hearthsong backup.zip</b>.</p>
       <p class="hint">Hearthsong writes it each time it closes on your PC. Once opened, it stays on this phone and works offline.</p>
@@ -174,16 +246,31 @@ function matches(text) {
   return !state.search || String(text || "").toLowerCase().includes(state.search.toLowerCase());
 }
 
+const ICONS = {
+  list: `<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="3" height="3"/><rect x="6" y="3" width="9" height="1.4"/><rect x="1" y="6.5" width="3" height="3"/><rect x="6" y="7.3" width="9" height="1.4"/><rect x="1" y="11" width="3" height="3"/><rect x="6" y="11.8" width="9" height="1.4"/></svg>`,
+  grid: `<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6"/><rect x="9" y="1" width="6" height="6"/><rect x="1" y="9" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/></svg>`,
+};
+state.view = localStorage.getItem("hearthsong-view") === "grid" ? "grid" : "list";
+state.open = new Set();  // songs folded open in the list
+
 function library() {
   const filters = ["", ...STATUSES].map(s =>
     `<button class="chip${state.status === s ? " on" : ""}" data-status="${esc(s)}">${s ? dot(s) + esc(TIERS[s]) : "All"}</button>`).join("");
+  const total = state.data.memos.reduce((t, m) => t + (m.length || 0), 0);
+  const count = state.data.memos.length;
   view.innerHTML = `
     <div class="tools">
-      <input type="search" id="search" placeholder="Search songs and memos" value="${esc(state.search)}" autocomplete="off">
-      <div class="chips">${filters}</div>
+      <div class="plate"><span class="glass" aria-hidden="true">⌕</span>
+        <input type="search" id="search" placeholder="Search…" value="${esc(state.search)}" autocomplete="off" aria-label="Search songs and memos">
+        <span class="totals"><i>✦</i>${count} ${count === 1 ? "memo" : "memos"} · ${totalWords(total)}<i>✦</i></span></div>
+      <div class="bar"><div class="chips">${filters}</div>
+        <div class="views" role="group" aria-label="View">
+          <button data-view="list" class="${state.view === "list" ? "on" : ""}" aria-label="List" aria-pressed="${state.view === "list"}">${ICONS.list}</button>
+          <button data-view="grid" class="${state.view === "grid" ? "on" : ""}" aria-label="Grid" aria-pressed="${state.view === "grid"}">${ICONS.grid}</button>
+        </div></div>
     </div>
     <div id="results"></div>
-    <p class="small storage" id="storage"></p>`;
+    <p class="storage" id="storage"></p>`;
   fillStorage();
   libraryRows();
   const search = document.getElementById("search");
@@ -193,30 +280,62 @@ function library() {
     view.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
     libraryRows();
   }));
+  view.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+    state.view = b.dataset.view;
+    localStorage.setItem("hearthsong-view", state.view);
+    view.querySelectorAll("[data-view]").forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", String(c === b)); });
+    libraryRows();
+  }));
 }
 
 function libraryRows() {
   const { songs, memos } = state.data;
   const byCode = new Map(memos.map(m => [m.code, m]));
-  const songRows = songs
+  const shownSongs = songs
     .filter(s => (!state.status || s.status === state.status) &&
                  (matches(s.title) || matches(s.subtitle) || s.pieces.some(p => matches(byCode.get(p.memo)?.title))))
-    .sort((a, b) => a.title.localeCompare(b.title))
-    .map(s => `<a class="row" href="#/song/${s.id}">${dot(s.status)}<span class="name">${esc(s.title)}</span>
-               <span class="meta">${s.pieces.length} ${s.pieces.length === 1 ? "piece" : "pieces"}</span></a>`).join("");
-  const memoRows = memos
-    .filter(m => m.song == null && (!state.status || m.status === state.status) && matches(m.title))
-    .map(m => `<a class="row" href="#/memo/${m.code}">${dot(m.status)}<span class="name">${esc(m.title)}</span>
-               <span class="meta">${length(m.length)}</span></a>`).join("");
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const loose = memos.filter(m => m.song == null && (!state.status || m.status === state.status) && matches(m.title));
+  const grid = state.view === "grid";
+  const heading = (title, n) => `<h2>${title}<span class="count">${n}</span></h2>`;
+  let songsHtml, memosHtml;
+  if (grid) {
+    const tile = (href, kind, item, meta) => `<a class="tile" href="${href}">${cover(kind, item)}<span class="name">${esc(item.title)}</span><span class="meta">${meta}</span></a>`;
+    const metaOf = (secs, status) => [length(secs), STATUS_WORDS[status]].filter(Boolean).join(" · ");
+    songsHtml = shownSongs.map(s => tile(`#/song/${s.id}`, "song", s, metaOf(songLength(s, byCode), s.status))).join("");
+    memosHtml = loose.map(m => tile(`#/memo/${m.code}`, "memo", m, metaOf(m.length, m.status))).join("");
+    songsHtml = songsHtml && `<div class="grid">${songsHtml}</div>`;
+    memosHtml = memosHtml && `<div class="grid">${memosHtml}</div>`;
+  } else {
+    const memoRow = (m, label) => `<a class="row" href="#/memo/${m.code}">${cover("memo", m)}<span class="name">${esc(m.title)}${label ? `<span class="label">${esc(label)}</span>` : ""}</span>
+               <span class="meta">${length(m.length)}</span></a>`;
+    songsHtml = shownSongs.map(s => {
+      const open = state.open.has(s.id);
+      const pieces = open ? `<div class="subrows">${s.pieces.map(p => byCode.get(p.memo)).filter(Boolean).map(m => memoRow(m)).join("")}</div>` : "";
+      return `<div class="songrow"><button class="fold${open ? " open" : ""}" data-fold="${s.id}" aria-label="${open ? "Hide" : "Show"} its pieces" aria-expanded="${open}" ${s.pieces.length ? "" : "disabled"}>›</button>
+        <a class="row" href="#/song/${s.id}">${cover("song", s)}<span class="name">${esc(s.title)}</span><span class="meta">${length(songLength(s, byCode)) || "—"}</span></a></div>${pieces}`;
+    }).join("");
+    memosHtml = loose.map(m => memoRow(m)).join("");
+    songsHtml = songsHtml && `<div class="rows">${songsHtml}</div>`;
+    memosHtml = memosHtml && `<div class="rows">${memosHtml}</div>`;
+  }
   document.getElementById("results").innerHTML = `
     ${missingMonths()}
-    ${section("Songs", songRows ? `<div class="rows">${songRows}</div>` : "")}
-    ${section("Memos not in a song", memoRows ? `<div class="rows">${memoRows}</div>` : "")}
-    ${!songRows && !memoRows ? `<p class="empty">Nothing matches.</p>` : ""}`;
+    ${!grid && (songsHtml || memosHtml) ? `<div class="ledger-head"><span>Song name</span><span>Length</span></div>` : ""}
+    ${songsHtml ? heading("Songs", shownSongs.length) + songsHtml : ""}
+    ${memosHtml ? heading("Loose memos", loose.length) + memosHtml : ""}
+    ${!songsHtml && !memosHtml ? `<p class="empty">Nothing matches.</p>` : ""}`;
+  document.querySelectorAll("[data-fold]").forEach(b => b.addEventListener("click", () => {
+    const id = Number(b.dataset.fold);
+    if (state.open.has(id)) state.open.delete(id); else state.open.add(id);
+    libraryRows();
+  }));
+  fillCovers(document.getElementById("results"));
 }
 
 function songPage(song) {
   if (!song) return notFound();
+  pageColour(song.page_color);
   const editing = state.editing === "song:" + song.id;
   const byCode = new Map(state.data.memos.map(m => [m.code, m]));
   const facts = [
@@ -232,9 +351,9 @@ function songPage(song) {
     </div>`).join("");
   const pieces = song.pieces.map((p, i) => {
     const m = byCode.get(p.memo);
-    return m ? `<div class="piece">${playButton(m)}<a class="row" href="#/memo/${m.code}"><span class="num">${i + 1}</span>${dot(m.status)}
-               <span class="name">${esc(m.title)}${p.label ? `<span class="label">${esc(p.label)}</span>` : ""}</span>
-               <span class="meta">${esc(p.part || "")} ${length(m.length)}</span></a></div>` : "";
+    return m ? `<div class="piece">${playButton(m)}<a class="row" href="#/memo/${m.code}">${cover("memo", m)}
+               <span class="name">${esc(m.title)}${p.label || p.part ? `<span class="label">${esc([p.part, p.label].filter(Boolean).join(" · "))}</span>` : ""}</span>
+               <span class="meta">${length(m.length)}</span></a></div>` : "";
   }).join("");
   const tickAttr = (s) => typeof s.id === "number" ? `data-tick="${s.id}"` : s.unsent ? `data-ticknew="${esc(s.id.slice(4))}"` : "disabled";
   const steps = song.next_steps.map(s => `<li class="${s.done ? "done" : ""}"><button class="tick" ${tickAttr(s)}
@@ -247,31 +366,34 @@ function songPage(song) {
     ? `<blockquote>${esc(i.text)}${removeButton(i, editing)}</blockquote>`
     : `<figure><img alt="" loading="lazy" data-file="${esc(i.file)}">${removeButton(i, editing)}</figure>`).join("");
   const field = (name, label, value, attrs = "") => `<label class="field"><span>${label}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
+  const title = esc(song.title);
   view.innerHTML = `
     <article class="page">
       ${editing ? `
+      <section class="card"><h2>Song identity</h2>
       <form class="editform" id="songform">
         ${field("title", "Title", song.title, "required")}
         ${field("subtitle", "Subtitle", song.subtitle)}
         <div class="fields">${field("mood", "Mood", song.mood)}${field("genre", "Genre", song.genre)}</div>
         <div class="fields">${field("song_key", "Key", song.song_key)}${field("bpm", "BPM", song.bpm, 'inputmode="numeric"')}${field("stage", "Stage", song.stage)}</div>
-        <label class="field"><span>Notes</span><textarea name="notes" rows="6">${esc(song.notes)}</textarea></label>
+        <label class="field"><span>Notes</span><textarea name="notes" rows="5">${esc(song.notes)}</textarea></label>
         <div class="formbuttons"><button class="primary">Done</button><button type="button" id="canceledit">Cancel</button></div>
-      </form>` : `
-      <div class="titlerow"><h1>${esc(song.title)}</h1><button class="editbtn" id="edit">Edit</button></div>
-      ${song.subtitle ? `<p class="subtitle">${esc(song.subtitle)}</p>` : ""}
+      </form></section>` : `
+      <div class="songtitle"><h1><span class="initial">${title.slice(0, 1)}</span>${title.slice(1)}</h1>
+        ${song.subtitle ? `<p class="subtitle">${esc(song.subtitle)}</p>` : ""}</div>
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${song.info ? `<p class="info">${esc(song.info)}</p>` : ""}
-      ${section("Notes", song.notes ? `<div class="text">${esc(song.notes)}</div>` : "")}`}
+      <div class="editrow"><button class="editbtn" id="edit">✎ Edit</button></div>
+      ${section("Notes", song.notes ? `<div class="written text">${esc(song.notes)}</div>` : "")}`}
       ${section("Chords", chords)}
       ${section("Pieces", pieces ? `<div class="rows">${pieces}</div>` : "")}
       ${section("Next steps", (steps ? `<ul class="steps">${steps}</ul>` : "") + (editing ? addForm("steps") : ""))}
       ${section("Fragments", fragments + (editing ? addForm("fragments") : ""))}
       ${section("Journal", journal + (editing ? addForm("journal") : ""))}
       ${section("Inspiration", (inspo ? `<div class="inspo">${inspo}</div>` : "") + (editing ? addForm("inspiration") : ""))}
-      ${editing ? "" : `<p class="small editnote">Tap Edit to change this page or add steps, fragments, journal entries, pictures and audio.</p>`}
     </article>`;
   fillFiles();
+  fillCovers();
   hookPlayButtons();
   hookSongEdits(song);
   if (!state.keepScroll) window.scrollTo(0, 0);
@@ -281,6 +403,7 @@ function songPage(song) {
 function memoPage(memo) {
   if (!memo) return notFound();
   const song = memo.song != null ? state.data.songs.find(s => s.id === memo.song) : null;
+  pageColour(song?.page_color);  // a piece's lyrics page takes its song's colour, as on the desktop
   const facts = [
     memo.status && `${dot(memo.status)}${esc(TIERS[memo.status])}`, memo.rating && stars(memo.rating),
     memo.length && length(memo.length), memo.date && when(memo.date, false), memo.part && esc(memo.part),
@@ -291,23 +414,26 @@ function memoPage(memo) {
   const editing = state.editing === "memo:" + memo.code;
   view.innerHTML = `
     <article class="page">
-      <div class="titlerow"><h1>${esc(memo.title)}</h1><button class="editbtn" id="edit">${editing ? "Done" : "Edit"}</button></div>
-      ${song ? `<p class="subtitle">from <a href="#/song/${song.id}">${esc(song.title)}</a></p>` : ""}
+      <div class="memohead">${cover("memo", memo)}
+        <div class="titles"><h1>${esc(memo.title)}</h1>
+          ${song ? `<p class="subtitle">from <a href="#/song/${song.id}">${esc(song.title)}</a></p>` : ""}</div>
+        <button class="editbtn" id="edit">${editing ? "Done" : "✎ Edit"}</button></div>
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${memo.info ? `<p class="info">${esc(memo.info)}</p>` : ""}
-      ${editing ? memoEditor(memo) : ""}
+      ${editing ? `<section class="card">${memoEditor(memo)}</section>` : ""}
       <div class="listen">${playButton(memo, true)}<span class="small" id="listen-note">${esc(listenNote(memo))}</span></div>
-      ${lines.length || editing ? `<h2>${memo.lyrics?.edited ? "Lyrics and chords · edited by you" : "Lyrics and chords"}</h2>
+      ${lines.length || editing ? `<section class="card lyrics"><h2>${memo.lyrics?.edited ? "Lyrics and chords · edited by you" : "Lyrics and chords"}</h2>
         ${editing ? `<button class="wide" id="editlyrics">Edit lyrics and chords</button>` : ""}
         ${hasChords || memo.chords ? `<div class="shift">
           <span class="group">Capo<button data-shift="capo" data-by="-1" aria-label="Capo down">−</button><b id="capo">0</b><button data-shift="capo" data-by="1" aria-label="Capo up">+</button></span>
           <span class="group">Transpose<button data-shift="semi" data-by="-1" aria-label="Transpose down">−</button><b id="semi">0</b><button data-shift="semi" data-by="1" aria-label="Transpose up">+</button></span>
         </div>` : ""}
-        <div class="small" id="key"></div><div class="sheet" id="sheet"></div>`
+        <div class="keyline" id="key"></div><div class="sheet" id="sheet"></div></section>`
       : `<p class="empty">No lyrics or chords yet.</p>`}
     </article>`;
   state.shift = { capo: 0, semi: 0 };  // only for looking, like the PC's sheet: never saved
   drawSheet(memo);
+  fillCovers();
   view.querySelectorAll("[data-shift]").forEach(b => b.addEventListener("click", () => {
     const which = b.dataset.shift, by = Number(b.dataset.by);
     state.shift[which] = which === "capo" ? Math.max(0, Math.min(11, state.shift[which] + by))
@@ -321,20 +447,48 @@ function memoPage(memo) {
   state.keepScroll = false;
 }
 
+// A chord line and the words under it become one line, each chord sitting over the letter it was over: the words are
+// cut where the chords start, so the book faces (not only a typewriter face) keep the chords in place
+function pairedLine(chords, words) {
+  const marks = [...chords.matchAll(/\S+/g)].map(m => ({ at: m.index, name: m[0] }));
+  let html = marks.length && marks[0].at > 0 ? `<span class="seg">${esc(words.slice(0, marks[0].at))}</span>` : "";
+  marks.forEach((m, i) => {
+    const piece = words.slice(m.at, i + 1 < marks.length ? marks[i + 1].at : undefined);
+    const room = `${(m.name.length * 0.55 + 0.45).toFixed(2)}em`;  // a chord longer than its words keeps a space after it
+    html += `<span class="seg" style="min-width:${room}"><b class="ch">${esc(m.name)}</b>${esc(piece) || " "}</span>`;
+  });
+  return html;
+}
+
 function drawSheet(memo) {
   const sheet = document.getElementById("sheet");
   if (!sheet) return;
   const { capo, semi } = state.shift;
-  document.getElementById("capo").textContent = capo;
-  document.getElementById("semi").textContent = semi > 0 ? "+" + semi : semi;
+  document.getElementById("capo") && (document.getElementById("capo").textContent = capo);
+  document.getElementById("semi") && (document.getElementById("semi").textContent = semi > 0 ? "+" + semi : semi);
   const key = memo.chords ? [memo.chords.key && `Key ${esc(shiftChords(memo.chords.key, semi))}`,
                              memo.chords.bpm && `${esc(memo.chords.bpm)} BPM`, capo && `capo on ${capo}`].filter(Boolean).join(" · ") : "";
   document.getElementById("key").innerHTML = key;
-  sheet.innerHTML = (memo.lyrics?.lines || []).map(l => {
-    const timed = l.start != null ? ` data-start="${l.start}"` : "";
-    const text = l.chord ? shiftLine(l.text, semi - capo) : l.text;
-    return `<div class="line${l.chord ? " chord" : ""}${!l.chord && !l.text.trim() ? " gap" : ""}"${timed}>${esc(text) || "&nbsp;"}</div>`;
-  }).join("");
+  const lines = memo.lyrics?.lines || [];
+  const timed = (start) => start != null ? ` data-start="${start}"` : "";
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], next = lines[i + 1];
+    if (l.chord) {
+      const chords = shiftLine(l.text, semi - capo);
+      if (next && !next.chord && next.text.trim()) {
+        out.push(`<div class="line paired"${timed(next.start ?? l.start)}>${pairedLine(chords, next.text)}</div>`);
+        i++;
+      } else {
+        out.push(`<div class="line chordonly"${timed(l.start)}>${esc(chords)}</div>`);
+      }
+    } else if (!l.text.trim()) {
+      out.push(`<div class="line gap"></div>`);
+    } else {
+      out.push(`<div class="line"${timed(l.start)}>${esc(l.text)}</div>`);
+    }
+  }
+  sheet.innerHTML = out.join("");
   sheet.querySelectorAll("[data-start]").forEach(el => el.addEventListener("click", () => playFrom(memo, Number(el.dataset.start))));
   state.lit = null;
   follow();
@@ -500,6 +654,8 @@ function updateBar() {
   const title = document.getElementById("ptitle");
   title.textContent = memo.title;
   title.href = `#/memo/${memo.code}`;
+  const pcover = document.getElementById("pcover");
+  if (pcover.dataset.code !== memo.code) { pcover.dataset.code = memo.code; pcover.innerHTML = cover("memo", memo); fillCovers(pcover); }
   document.getElementById("pplay").textContent = audio.paused ? "▶" : "❚❚";
   document.getElementById("pplay").setAttribute("aria-label", audio.paused ? "Play" : "Pause");
   const duration = isFinite(audio.duration) ? audio.duration : (memo.length || 0);
