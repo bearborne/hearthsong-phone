@@ -1,6 +1,6 @@
 // Keeps the page itself on the phone, so it opens with no connection (the backup is kept in IndexedDB).
 // Raise VERSION whenever a file below changes, so phones fetch the new page.
-const VERSION = "hearthsong-phone-2";
+const VERSION = "hearthsong-phone-3";
 const FILES = ["./", "index.html", "style.css", "app.js", "unzip.js", "manifest.webmanifest",
                "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
                "fonts/CormorantGaramond.ttf", "fonts/Inter.ttf"];

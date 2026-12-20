@@ -134,12 +134,13 @@ body.has-player { padding-bottom: calc(150px + var(--safe-bottom)); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 720px; margin: 0 auto;
 }
 #seek { display: block; width: 100%; max-width: 720px; margin: 6px auto; accent-color: var(--gold); height: 28px; }
-.pbuttons { display: flex; align-items: center; gap: 10px; max-width: 720px; margin: 0 auto; }
+.pbuttons { display: flex; align-items: center; gap: 8px; max-width: 720px; margin: 0 auto; }
 .pbuttons button, .play, .shift button {
   border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; min-width: 44px;
   cursor: pointer; font-weight: 600; padding: 0 12px;
 }
 .pplay { min-width: 64px !important; font-size: 18px; }
+.pbuttons button, .ptime { white-space: nowrap; }
 .ptime { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .listen { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; }
 .play.big { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; padding: 0 18px; background: var(--sheet); }
@@ -154,3 +155,18 @@ body.has-player { padding-bottom: calc(150px + var(--safe-bottom)); }
 .sheet [data-start] { cursor: pointer; border-radius: 4px; }
 .sheet .now { background: rgba(168, 122, 34, .22); }
 .hint { font-size: 14px; color: var(--muted); background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+
+/* Stage 5: slow + reverb, folded into the player bar */
+body.has-player.has-sound { padding-bottom: calc(330px + var(--safe-bottom)); }
+.psound { font-size: 13px; font-weight: 500 !important; padding: 0 10px !important; }
+.psound.on { border-color: var(--gold) !important; background: var(--sheet) !important; color: var(--accent); }
+.sound { max-width: 720px; margin: 8px auto 0; padding-top: 8px; border-top: 1px solid var(--border); }
+.sound[hidden] { display: none; }
+.sound .slider { display: block; margin: 4px 0; font-size: 14px; color: var(--muted); }
+.sound .slider b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sound input[type=range] { display: block; width: 100%; height: 32px; accent-color: var(--gold); }
+.sound .check { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; }
+.sound .check input { width: 20px; height: 20px; accent-color: var(--gold); }
+.sound-buttons { display: flex; gap: 10px; margin: 6px 0 2px; }
+.sound-buttons button { flex: 1; border: 1px solid var(--border); background: var(--ground); border-radius: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+#slowed { background: var(--sheet); border-color: var(--gold); }

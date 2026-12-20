@@ -5,9 +5,10 @@ server and no sign-in: it opens the backup Hearthsong writes into Google Drive e
 (`Drive\Hearthsong\Saved\Hearthsong backup.zip`) and keeps it on the phone, so it works offline.
 
 Stage 3: library + full song pages + lyrics and chords, read-only.
-Stage 4 (now): plays the listening copies (`Saved\Listening\<month>.zip`, picked with Open alongside the backup),
+Stage 4: plays the listening copies (`Saved\Listening\<month>.zip`, picked with Open alongside the backup),
 with the lyrics lighting up along; Capo and Transpose for looking.
-Next stages: slow + reverb, phone edits, pictures and audio.
+Stage 5 (now): Speed with keep pitch, Reverb (made in code, no sound file), "Slowed + reverb"; not saved.
+Next stages: phone edits, pictures and audio.
 
 ## Files
 

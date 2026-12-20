@@ -536,6 +536,89 @@ function follow() {
   }
 }
 
+// --- Slow + reverb (stage 5): only for listening here, never saved, the recordings never changed --------------
+
+const sound = { speed: 100, reverb: 0, keepPitch: true, ctx: null, dry: null, wet: null };
+
+function setSpeed(percent) {
+  sound.speed = percent;
+  audio.playbackRate = percent / 100;  // the phone's own speed control: almost no battery
+  document.getElementById("speed").value = percent;
+  document.getElementById("speedv").textContent = percent + "%";
+}
+
+function setKeepPitch(on) {
+  sound.keepPitch = on;
+  audio.preservesPitch = on;
+  audio.webkitPreservesPitch = on;  // older iPhones
+  document.getElementById("keeppitch").checked = on;
+}
+
+function roomSound(ctx, seconds = 2.6) {  // made here, no sound file: soft noise that dies away, a little different per side
+  const rate = ctx.sampleRate, length = Math.floor(rate * seconds);
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let side = 0; side < 2; side++) {
+    const data = impulse.getChannelData(side);
+    let low = 0;
+    for (let i = 0; i < length; i++) {
+      const fade = Math.pow(1 - i / length, 3.2);
+      low += 0.35 * ((Math.random() * 2 - 1) - low);  // a gentle low-pass: a warm room, not a hiss
+      data[i] = low * fade * (i < rate * 0.012 ? i / (rate * 0.012) : 1);
+    }
+  }
+  return impulse;
+}
+
+function reverbGraph() {  // made the first time reverb is turned up (from then on sound goes through it)
+  if (sound.ctx) return true;
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return false;
+  const ctx = new Context();
+  const source = ctx.createMediaElementSource(audio);
+  const dry = ctx.createGain(), wet = ctx.createGain(), room = ctx.createConvolver();
+  room.buffer = roomSound(ctx);
+  source.connect(dry).connect(ctx.destination);
+  source.connect(room).connect(wet).connect(ctx.destination);
+  Object.assign(sound, { ctx, dry, wet });
+  return true;
+}
+
+function setReverb(amount) {
+  sound.reverb = amount;
+  document.getElementById("reverb").value = amount;
+  document.getElementById("reverbv").textContent = amount;
+  document.getElementById("reverbnote").hidden = !amount;
+  if (!amount && !sound.ctx) return;
+  if (!reverbGraph()) return notice("This phone's browser can't add reverb.");
+  if (sound.ctx.state === "suspended") sound.ctx.resume();
+  const mix = amount / 100;
+  sound.dry.gain.value = 1 - 0.35 * mix;
+  sound.wet.gain.value = 0.9 * mix;
+}
+
+function updateSoundButton() {
+  const on = sound.speed !== 100 || sound.reverb > 0;
+  const button = document.getElementById("psound");
+  button.classList.toggle("on", on);
+  button.textContent = !on ? "Slow · Reverb" : sound.speed === 100 ? "Reverb"
+                    : sound.reverb ? `${sound.speed}% · reverb` : `${sound.speed}%`;
+}
+
+document.getElementById("psound").addEventListener("click", () => {
+  const panel = document.getElementById("sound");
+  panel.hidden = !panel.hidden;
+  document.getElementById("psound").setAttribute("aria-expanded", String(!panel.hidden));
+  document.body.classList.toggle("has-sound", !panel.hidden);
+});
+document.getElementById("speed").addEventListener("input", (e) => { setSpeed(Number(e.target.value)); updateSoundButton(); });
+document.getElementById("keeppitch").addEventListener("change", (e) => setKeepPitch(e.target.checked));
+document.getElementById("reverb").addEventListener("input", (e) => { setReverb(Number(e.target.value)); updateSoundButton(); });
+document.getElementById("slowed").addEventListener("click", () => { setSpeed(80); setReverb(50); updateSoundButton(); });  // the PC's starter preset
+document.getElementById("plain").addEventListener("click", () => { setSpeed(100); setReverb(0); updateSoundButton(); });
+// a new memo's address resets the speed on some phones: put it back once it's loaded
+audio.addEventListener("loadedmetadata", () => { audio.playbackRate = sound.speed / 100; setKeepPitch(sound.keepPitch); });
+setKeepPitch(true);
+
 // --- Start -------------------------------------------------------------------------------------------------
 
 document.getElementById("back").addEventListener("click", () => { location.hash = ""; });

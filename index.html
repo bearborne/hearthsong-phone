@@ -27,6 +27,19 @@
     <button id="pback" aria-label="Back 10 seconds">↺ 10</button>
     <button id="pplay" class="pplay" aria-label="Play">▶</button>
     <span class="ptime" id="ptime">0:00 / 0:00</span>
+    <button id="psound" class="psound" aria-expanded="false" aria-controls="sound">Slow · Reverb</button>
+  </div>
+  <div class="sound" id="sound" hidden>
+    <label class="slider"><span>Speed <b id="speedv">100%</b></span>
+      <input type="range" id="speed" min="50" max="100" step="1" value="100" aria-label="Speed"></label>
+    <label class="check"><input type="checkbox" id="keeppitch" checked> Keep pitch (slower doesn't sound lower)</label>
+    <label class="slider"><span>Reverb <b id="reverbv">0</b></span>
+      <input type="range" id="reverb" min="0" max="100" step="1" value="0" aria-label="Reverb"></label>
+    <div class="sound-buttons">
+      <button id="slowed">Slowed + reverb</button>
+      <button id="plain">Normal</button>
+    </div>
+    <p class="small" id="reverbnote" hidden>Reverb plays while the screen is on; with the screen locked it may pause.</p>
   </div>
 </div>
 <script src="unzip.js"></script>
