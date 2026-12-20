@@ -12,6 +12,7 @@ const KINDS = { chords: "Chords", melody: "Melody", riff: "Riff", thought: "Thou
 
 const state = { data: null, base: null, changes: [], editing: null, zip: null, entries: null, urls: new Map(), search: "", status: "" };
 const view = document.getElementById("view");
+const trail = [];  // the pages opened since the library, so Back returns to the last one (a piece → its song)
 
 // --- Storage on the phone ------------------------------------------------------------------------
 
@@ -147,7 +148,9 @@ function render() {
   const data = state.data;
   document.getElementById("saved").textContent = data ? `Saved ${when(data.saved)} · save ${data.save}` : "Nothing opened yet";
   const [, kind, id] = location.hash.split("/");
-  document.getElementById("back").hidden = !kind || !data;
+  const back = document.getElementById("back");
+  back.hidden = !kind || !data;
+  back.textContent = trail.length > 1 ? "‹ Back" : "‹ Library";
   updatePending();
   if (!data) return welcome();
   updateBar();
@@ -172,10 +175,29 @@ function matches(text) {
 }
 
 function library() {
-  const { songs, memos } = state.data;
-  const byCode = new Map(memos.map(m => [m.code, m]));
   const filters = ["", ...STATUSES].map(s =>
     `<button class="chip${state.status === s ? " on" : ""}" data-status="${esc(s)}">${s ? dot(s) + esc(TIERS[s]) : "All"}</button>`).join("");
+  view.innerHTML = `
+    <div class="tools">
+      <input type="search" id="search" placeholder="Search songs and memos" value="${esc(state.search)}" autocomplete="off">
+      <div class="chips">${filters}</div>
+    </div>
+    <div id="results"></div>
+    <p class="small storage" id="storage"></p>`;
+  fillStorage();
+  libraryRows();
+  const search = document.getElementById("search");
+  search.addEventListener("input", () => { state.search = search.value; libraryRows(); });  // only the lists: the box keeps the keyboard
+  view.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+    state.status = b.dataset.status;
+    view.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
+    libraryRows();
+  }));
+}
+
+function libraryRows() {
+  const { songs, memos } = state.data;
+  const byCode = new Map(memos.map(m => [m.code, m]));
   const songRows = songs
     .filter(s => (!state.status || s.status === state.status) &&
                  (matches(s.title) || matches(s.subtitle) || s.pieces.some(p => matches(byCode.get(p.memo)?.title))))
@@ -186,26 +208,11 @@ function library() {
     .filter(m => m.song == null && (!state.status || m.status === state.status) && matches(m.title))
     .map(m => `<a class="row" href="#/memo/${m.code}">${dot(m.status)}<span class="name">${esc(m.title)}</span>
                <span class="meta">${length(m.length)}</span></a>`).join("");
-  view.innerHTML = `
-    <div class="tools">
-      <input type="search" id="search" placeholder="Search songs and memos" value="${esc(state.search)}" autocomplete="off">
-      <div class="chips">${filters}</div>
-    </div>
+  document.getElementById("results").innerHTML = `
     ${missingMonths()}
     ${section("Songs", songRows ? `<div class="rows">${songRows}</div>` : "")}
     ${section("Memos not in a song", memoRows ? `<div class="rows">${memoRows}</div>` : "")}
-    ${!songRows && !memoRows ? `<p class="empty">Nothing matches.</p>` : ""}
-    <p class="small storage" id="storage"></p>`;
-  fillStorage();
-  const search = document.getElementById("search");
-  search.addEventListener("input", () => {
-    state.search = search.value;
-    library();
-    const again = document.getElementById("search");
-    again.focus();
-    again.setSelectionRange(again.value.length, again.value.length);
-  });
-  view.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { state.status = b.dataset.status; library(); }));
+    ${!songRows && !memoRows ? `<p class="empty">Nothing matches.</p>` : ""}`;
 }
 
 function songPage(song) {
@@ -229,16 +236,16 @@ function songPage(song) {
                <span class="name">${esc(m.title)}${p.label ? `<span class="label">${esc(p.label)}</span>` : ""}</span>
                <span class="meta">${esc(p.part || "")} ${length(m.length)}</span></a></div>` : "";
   }).join("");
-  const steps = song.next_steps.map(s => `<li class="${s.done ? "done" : ""}">${typeof s.id === "number"
-      ? `<button class="tick" data-tick="${s.id}" aria-label="${s.done ? "Untick" : "Tick"}">${s.done ? "☑" : "☐"}</button>`
-      : `<span class="tick">☐</span>`}<span>${esc(s.text)}${isNew(s) ? newTag : ""}</span></li>`).join("");
+  const tickAttr = (s) => typeof s.id === "number" ? `data-tick="${s.id}"` : s.unsent ? `data-ticknew="${esc(s.id.slice(4))}"` : "disabled";
+  const steps = song.next_steps.map(s => `<li class="${s.done ? "done" : ""}"><button class="tick" ${tickAttr(s)}
+      aria-label="${s.done ? "Untick" : "Tick"}">${s.done ? "☑" : "☐"}</button><span>${esc(s.text)}${isNew(s) ? newTag : ""}</span>${removeButton(s, editing)}</li>`).join("");
   const fragments = song.fragments.map(f => f.kind === "voice"
-    ? `<div class="fragment"><div class="small">${KINDS.voice}${f.label ? ": " + esc(f.label) : ""}${isNew(f) ? newTag : ""}</div><audio controls preload="none" data-file="${esc(f.file)}"></audio></div>`
-    : `<div class="fragment"><div class="small">${esc(KINDS[f.kind] || "")}${isNew(f) ? newTag : ""}</div><div class="text">${esc(f.text)}</div></div>`).join("");
-  const journal = song.journal.map(j => `<div class="entry"><div class="small">${when(j.made, false)}${isNew(j) ? newTag : ""}</div><div class="text">${esc(j.text)}</div></div>`).join("");
+    ? `<div class="fragment"><div class="small">${KINDS.voice}${f.label ? ": " + esc(f.label) : ""}${isNew(f) ? newTag : ""}${removeButton(f, editing)}</div><audio controls preload="none" data-file="${esc(f.file)}"></audio></div>`
+    : `<div class="fragment"><div class="small">${esc(KINDS[f.kind] || "")}${isNew(f) ? newTag : ""}${removeButton(f, editing)}</div><div class="text">${esc(f.text)}</div></div>`).join("");
+  const journal = song.journal.map(j => `<div class="entry"><div class="small">${when(j.made, false)}${isNew(j) ? newTag : ""}${removeButton(j, editing)}</div><div class="text">${esc(j.text)}</div></div>`).join("");
   const inspo = song.inspiration.map(i => i.kind === "text"
-    ? `<blockquote>${esc(i.text)}</blockquote>`
-    : `<img alt="" loading="lazy" data-file="${esc(i.file)}">`).join("");
+    ? `<blockquote>${esc(i.text)}${removeButton(i, editing)}</blockquote>`
+    : `<figure><img alt="" loading="lazy" data-file="${esc(i.file)}">${removeButton(i, editing)}</figure>`).join("");
   const field = (name, label, value, attrs = "") => `<label class="field"><span>${label}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
   view.innerHTML = `
     <article class="page">
@@ -385,7 +392,7 @@ state.haveMonths = new Set();
 const audio = new Audio();
 audio.preload = "auto";
 const player = { memo: null, url: null, ready: null };
-const monthName = (month) => new Date(month + "-15").toLocaleDateString(undefined, { month: "long", year: "numeric" });
+const monthName = (month) => new Date(month + "-15").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
 async function monthZip(month) {
   if (months.has(month)) return months.get(month);
@@ -567,7 +574,9 @@ function follow() {
   }
   if (first && !audio.paused && Date.now() - touchedAt > 4000) {
     const box = first.getBoundingClientRect();
-    if (box.top < 90 || box.bottom > window.innerHeight - 140) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    const top = document.querySelector(".top").getBoundingClientRect().bottom + 10;
+    const bottom = (bar.hidden ? window.innerHeight : bar.getBoundingClientRect().top) - 10;
+    if (box.top < top || box.bottom > bottom) window.scrollBy({ top: box.top - (top + bottom) / 2 + box.height / 2, behavior: "smooth" });
   }
 }
 
@@ -644,7 +653,13 @@ document.getElementById("psound").addEventListener("click", () => {
   panel.hidden = !panel.hidden;
   document.getElementById("psound").setAttribute("aria-expanded", String(!panel.hidden));
   document.body.classList.toggle("has-sound", !panel.hidden);
+  state.lit = null;
+  follow();
 });
+// the page can always scroll its last line above the bar, whatever its height
+if ("ResizeObserver" in window) new ResizeObserver(() => {
+  document.body.style.paddingBottom = bar.hidden ? "" : `${bar.offsetHeight + 24}px`;
+}).observe(bar);
 document.getElementById("speed").addEventListener("input", (e) => { setSpeed(Number(e.target.value)); updateSoundButton(); });
 document.getElementById("keeppitch").addEventListener("change", (e) => setKeepPitch(e.target.checked));
 document.getElementById("reverb").addEventListener("input", (e) => { setReverb(Number(e.target.value)); updateSoundButton(); });
@@ -656,8 +671,11 @@ setKeepPitch(true);
 
 // --- Start -------------------------------------------------------------------------------------------------
 
-document.getElementById("back").addEventListener("click", () => { location.hash = ""; });
+document.getElementById("back").addEventListener("click", () => { if (trail.length > 1) history.back(); else location.hash = ""; });
 window.addEventListener("hashchange", () => {
+  if (!location.hash.includes("/")) trail.length = 0;
+  else if (trail[trail.length - 2] === location.hash) trail.pop();
+  else trail.push(location.hash);
   if (!location.hash.includes("/")) state.scroll = state.lastLibraryScroll || 0;
   render();
 });

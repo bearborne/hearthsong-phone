@@ -10,6 +10,9 @@ const FIELD_NAMES = { title: "Title", subtitle: "Subtitle", mood: "Mood", genre:
 const AUDIO_TYPES = ["m4a", "mp3", "wav", "aac", "caf", "aif", "aiff", "flac", "ogg"];
 const newTag = `<span class="newtag">from this phone</span>`;
 const isNew = (item) => typeof item.id === "string" && item.id.startsWith("new-");
+// in Edit, something added here and not sent yet can be taken back
+const removeButton = (item, editing) => editing && isNew(item) && item.unsent
+  ? `<button class="link remove" data-remove="${esc(item.id.slice(4))}">Remove</button>` : "";
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 16);
 
 // --- What the page shows: the backup with this phone's changes on top ------------------------------------
@@ -29,7 +32,7 @@ function overlay(base, changes) {
     else if (c.type === "tick" && song) { const step = song.next_steps.find(i => i.id === c.item); if (step) step.done = c.to; }
     else if (c.type === "add" && song) {
       lists(song)[c.section]?.push({ id: "new-" + c.id, kind: c.kind, text: c.text ?? null, label: c.label ?? null,
-                                     file: c.file ? "phone:" + c.file : null, done: false, made: c.at });
+                                     file: c.file ? "phone:" + c.file : null, done: !!c.done, made: c.at, unsent: !c.sent });
     }
     else if (c.type === "memo" && memo) memo[c.field] = c.to;
     else if (c.type === "lyrics" && memo) memo.lyrics = { edited: true, lines: linesFrom(c.to, memo.lyrics?.lines || []) };
@@ -141,9 +144,15 @@ function hookSongEdits(song) {
   if (edit) edit.addEventListener("click", () => { state.editing = "song:" + song.id; render(); });
   view.querySelectorAll("[data-tick]").forEach(b => b.addEventListener("click", async () => {
     const step = song.next_steps.find(s => s.id === Number(b.dataset.tick));
-    const was = state.base.songs.find(s => s.id === song.id)?.next_steps.find(s => s.id === step.id)?.done ?? step.done;
     const pending = state.changes.find(c => !c.sent && c.type === "tick" && c.song === song.id && c.item === step.id);
-    await record({ type: "tick", song: song.id, item: step.id, from: pending ? pending.from : was, to: !step.done });
+    await record({ type: "tick", song: song.id, item: step.id, from: pending ? pending.from : step.done, to: !step.done });
+    state.keepScroll = true;
+    render();
+  }));
+  // a step added here and not sent yet: its tick goes with it ("done" in the add)
+  view.querySelectorAll("[data-ticknew]").forEach(b => b.addEventListener("click", async () => {
+    const c = state.changes.find(o => o.id === b.dataset.ticknew && !o.sent);
+    if (c) { c.done = !c.done; await saveChanges(); refreshData(); }
     state.keepScroll = true;
     render();
   }));
@@ -157,7 +166,7 @@ function hookSongEdits(song) {
         const shown = String(song[field] ?? "");
         if (now.trim() === shown.trim() || (field === "title" && !now.trim())) continue;
         const pending = state.changes.find(c => !c.sent && c.type === "song" && c.song === song.id && c.field === field);
-        const from = pending ? pending.from : String(state.base.songs.find(s => s.id === song.id)?.[field] ?? "");
+        const from = pending ? pending.from : shown;  // what this phone showed: sent changes included
         await record({ type: "song", song: song.id, field, from, to: field === "title" ? now.trim() : now });
       }
       state.editing = null;
@@ -165,6 +174,16 @@ function hookSongEdits(song) {
     });
     document.getElementById("canceledit").addEventListener("click", () => { state.editing = null; render(); });
   }
+  view.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", async () => {
+    const c = state.changes.find(o => o.id === b.dataset.remove && !o.sent);
+    if (!c) return;
+    state.changes.splice(state.changes.indexOf(c), 1);
+    await saveChanges();
+    if (c.file) await unstore("added:" + c.file).catch(() => {});
+    refreshData();
+    state.keepScroll = true;
+    render();
+  }));
   view.querySelectorAll("form[data-add]").forEach(f => f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const values = Object.fromEntries(new FormData(f));
@@ -242,10 +261,9 @@ function hookMemoEdits(memo) {
     state.keepScroll = true;
     render();
   });
-  const base = state.base.memos.find(m => m.code === memo.code) || {};
   const change = async (field, to) => {
     const pending = state.changes.find(c => !c.sent && c.type === "memo" && c.memo === memo.code && c.field === field);
-    await record({ type: "memo", memo: memo.code, field, from: pending ? pending.from : (base[field] ?? null), to });
+    await record({ type: "memo", memo: memo.code, field, from: pending ? pending.from : (memo[field] ?? null), to });
     state.keepScroll = true;
     render();
   };
@@ -269,8 +287,7 @@ function lyricsEditor(memo) {
     const text = document.getElementById("lyricsbox").value.replace(/\r/g, "").replace(/\s+$/, "");
     if (text !== lyricsText(memo.lyrics?.lines)) {
       const pending = state.changes.find(c => !c.sent && c.type === "lyrics" && c.memo === memo.code);
-      const base = state.base.memos.find(m => m.code === memo.code);
-      await record({ type: "lyrics", memo: memo.code, from: pending ? pending.from : lyricsText(base?.lyrics?.lines), to: text });
+      await record({ type: "lyrics", memo: memo.code, from: pending ? pending.from : lyricsText(memo.lyrics?.lines), to: text });
     }
     state.editing = null;
     render();

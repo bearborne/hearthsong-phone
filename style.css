@@ -209,7 +209,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .starrow { display: flex; gap: 4px; }
 .star { font-size: 28px; border: none; background: none; color: var(--border); min-width: 44px; min-height: 44px; cursor: pointer; }
 .star.on { color: var(--gold); }
+.remove { margin-left: 8px; font-size: 13px; min-height: 32px; }
+.steps .tick[disabled] { cursor: default; opacity: .6; }
+.inspo figure { margin: 0; }
 button.link { border: none; background: none; padding: 0 4px; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }
-.lyricsbox { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5;
+.lyricsbox { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; /* 16px: iPhone doesn't zoom in */ line-height: 1.5;
   min-height: 55vh; white-space: pre; overflow-x: auto; margin: 10px 0; }
 .storage { text-align: center; margin: 30px 0 10px; }
