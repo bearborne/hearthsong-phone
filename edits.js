@@ -1,6 +1,6 @@
 // Phone edits (stages 6–9 of PHONE_COMPANION_PLAN.md): change a song page, a memo's status and stars, its lyrics;
 // add steps, fragments, journal entries, quotes, pictures and audio. Every change is kept on the phone (IndexedDB)
-// and shown at once; "Send changes" puts them in one zip for the PC (Drive → Hearthsong → Changes), which
+// and shown at once; "Send changes" puts them in one zip for the PC (iCloud Drive → Hearthsong → Changes), which
 // applies them when Hearthsong opens. A change is forgotten here once a backup says the PC has it.
 "use strict";
 
@@ -332,7 +332,7 @@ async function sendChanges(again = false) {
   }
   for (const c of sending) c.sent = info.id;
   await saveChanges();
-  notice("Save it in Drive → Hearthsong → Changes. Hearthsong takes it in the next time it opens.");
+  notice("Save it in iCloud Drive → Hearthsong → Changes. Hearthsong takes it in the next time it opens.");
   render();
 }
 
