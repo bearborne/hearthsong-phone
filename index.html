@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hearthsong</title>
-<meta name="theme-color" content="#170f09">
+<!-- No apple-mobile-web-app-status-bar-style here: black-translucent puts the page under the clock, where iOS 26 and later blur it -->
+<meta name="theme-color" content="#181715">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hearthsong">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -17,20 +17,21 @@
 </head>
 <body>
 <header class="top">
-  <div class="side"><button class="back" id="back" hidden aria-label="Back">‹ Library</button></div>
-  <div class="mark"><div class="wordmark">✦ Hearthsong ✦</div><div class="saved" id="saved">Nothing opened yet</div></div>
-  <div class="side right"><label class="open">Open<input type="file" id="picker" accept=".zip,application/zip" multiple hidden></label></div>
+  <button class="back" id="back" hidden aria-label="Back"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10L12.5 16"/></svg></button>
+  <span class="wordmark" id="wordmark">Hearthsong</span>
+  <span class="actions" id="actions"></span>
+  <label class="open" title="Open"><span class="hear">Open</span><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 12L2.8 17.2L17.2 17.2L17.2 12M10 2.4L10 13.2M6.4 9.6L10 13.2L13.6 9.6"/></svg><input type="file" id="picker" accept=".zip,application/zip" multiple class="hear"></label>
 </header>
 <div class="pending" id="pending" hidden></div>
 <main id="view"></main>
 <div class="player" id="player" hidden>
-  <div class="pline"><span class="pcover" id="pcover"></span><a class="ptitle" id="ptitle" href="#"></a></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
-  <div class="pbuttons">
-    <button id="pback" aria-label="Back 10 seconds">↺ 10</button>
-    <button id="pplay" class="pplay" aria-label="Play">▶</button>
-    <span class="ptime" id="ptime">0:00 / 0:00</span>
-    <button id="psound" class="psound" aria-expanded="false" aria-controls="sound">Slow · Reverb</button>
+  <div class="pline">
+    <span class="pcover" id="pcover"></span>
+    <span class="pwords"><a class="ptitle" id="ptitle" href="#"></a><span class="ptime" id="ptime">0:00 / 0:00</span></span>
+    <button id="pback" aria-label="Back 10 seconds"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.4 4.1C12.4 3.5 11.2 3.2 10 3.2C6.2 3.2 3.2 6.2 3.2 10C3.2 13.8 6.2 16.8 10 16.8C13.3 16.8 16.1 14.4 16.7 11.2M10.6 3.7L13.4 4.1L13 6.9"/><text x="10" y="12.6" text-anchor="middle">10</text></svg></button>
+    <button id="pplay" class="pplay" aria-label="Play"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path class="f" d="M6 3.5L16.5 10L6 16.5Z"/></svg></button>
+    <button id="psound" class="psound" aria-label="Slow and reverb" aria-expanded="false" aria-controls="sound"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.8 2.8L4.8 17.2M10 2.8L10 17.2M15.2 2.8L15.2 17.2"/><path class="f" d="M6.6 12.4C6.6 13.4 5.8 14.2 4.8 14.2C3.8 14.2 3 13.4 3 12.4C3 11.4 3.8 10.6 4.8 10.6C5.8 10.6 6.6 11.4 6.6 12.4M11.8 6.4C11.8 7.4 11 8.2 10 8.2C9 8.2 8.2 7.4 8.2 6.4C8.2 5.4 9 4.6 10 4.6C11 4.6 11.8 5.4 11.8 6.4M17 10.8C17 11.8 16.2 12.6 15.2 12.6C14.2 12.6 13.4 11.8 13.4 10.8C13.4 9.8 14.2 9 15.2 9C16.2 9 17 9.8 17 10.8"/></svg><span id="psoundv"></span></button>
   </div>
   <div class="sound" id="sound" hidden>
     <label class="slider"><span>Speed <b id="speedv">100%</b></span>

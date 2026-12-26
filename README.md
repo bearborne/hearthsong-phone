@@ -18,10 +18,10 @@ Drive → Hearthsong → Changes; Hearthsong takes it in when it opens). Code in
 - `edits.js`: phone edits, adding pictures and audio, Send changes, space used.
 - `sw.js`: keeps the page on the phone for offline use. **Raise `VERSION` in it after changing any file.**
 - `manifest.webmanifest`, `icons/`: for "Add to Home Screen".
-- `fonts/`, `art/paper.jpg`: the desktop's own fonts (cut to Latin, .woff2) and page paper (credited in `CREDITS.md`).
+- `fonts/`: the desktop's own fonts (cut to Latin, .woff2; credited in `CREDITS.md`).
 
-Look: the desktop's Parchment look (walnut title bar, old paper, song page colours, cream cards). Library in List
-(ledger, songs fold open) or Grid (covers); the choice is kept. Covers come from the backup (`covers/<code>.png`,
+Look: "Candlelight", the desktop's night colours made plain (`theme.py` PARCHMENT, PAGE_NIGHT, PAGE_PALETTES): dark
+ground, cream ink, one matte gold, thin rules; a song's page in its own colour, darkened. Library in List (songs fold open) or Grid (covers); the choice is kept. Covers come from the backup (`covers/<code>.png`,
 `covers/song-<id>.png`, drawn by Hearthsong on close); older backups show a letter instead.
 
 ## Trying it on the PC
@@ -34,5 +34,8 @@ http://localhost:8773. Tap Open and pick a `Hearthsong backup.zip`.
 1. It's online at https://bearborne.github.io/hearthsong-phone/ (repository bearborne/hearthsong-phone, GitHub Pages
    from main). Push only when the user says so. The page holds no songs: they only live in Drive and on the phone.
 2. On the iPhone: open the page in Safari → Share → Add to Home Screen.
+   The blur behind the clock (iOS 26 and later): the page must not ask for `black-translucent`, and `.top` must stay one
+   solid `background-color`, full width, at the very top (WebKit's rules: https://github.com/rexdotsh/ios-pwa-top-blur).
+   An icon added before 2026-12-26 keeps the old setting: Send changes first, then delete the icon and add it again.
 3. Open it from the Home Screen → Open → Drive → Hearthsong → Saved → `Hearthsong backup.zip`, and
    `Hearthsong songs.zip` next to it for playing (both can be picked at once).

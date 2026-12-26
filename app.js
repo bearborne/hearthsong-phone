@@ -152,33 +152,44 @@ function notice(text, stay = false, ms = 6000) {  // stay: until .remove(), for 
   return box;
 }
 
-function section(title, body) {  // one of a page's sections: a cream card, as on the desktop's song page
+function section(title, body) {  // one of a page's sections: its name over a thin rule
   return body ? `<section class="card"><h2>${esc(title)}</h2>${body}</section>` : "";
 }
 
 // --- The desktop's look: page colours, covers ---------------------------------------------------------------
 
-// A song's page colour (theme.py PAGE_COLORS with its day palette, PAGE_PALETTES): ground, accent (its first letter
-// and chords), the line being sung, ink, faint ink, rules
+// A song's page colour by night (theme.py PAGE_NIGHT with its night palette, PAGE_PALETTES): ground, accent (chords,
+// play buttons), the line being sung, ink, faint ink, rules; last its day colour, for a cover that is only a letter
 const PAGE = {
-  deeper: ["#d6bf8f", "#8f2516", "#ecd799", "#2b1d0e", "#5b4a32", "#b27252"], leather: ["#5b3d24", "#e8b04a", "#543b1f", "#f0e3c4", "#c3b194", "#a97c39"],
-  oxblood: ["#5a1f1a", "#e8b04a", "#7c4226", "#f0e3c4", "#c3a891", "#a86f34"], slate: ["#38414d", "#e8794f", "#403637", "#f0dfc4", "#b9b0a0", "#99604e"],
-  moss: ["#3e4a33", "#e8a24f", "#444128", "#f0e2c4", "#bbb498", "#9c7a42"], charcoal: ["#2a2622", "#e8794f", "#5b3c2e", "#f0dfc4", "#b5a893", "#92543b"],
-  midnight: ["#1f2a44", "#e8b04a", "#534d46", "#f0e3c4", "#b1ac9e", "#8e7447"], indigo: ["#2c2f5e", "#e8b04a", "#594e59", "#f0e3c4", "#b5ada5", "#937653"],
-  brick: ["#7d2e24", "#f0c869", "#683623", "#f1e4c6", "#d1b199", "#bc834a"], smoke: ["#536474", "#f4d58a", "#515756", "#f1e5c8", "#e8ddc3", "#aca280"],
-  bottle: ["#1f3a2b", "#e8b04a", "#4f5632", "#f0e3c4", "#b1b096", "#8e7b3c"], burgundy: ["#4a1626", "#e8b04a", "#733e2f", "#f0e3c4", "#bea695", "#a16b3a"],
-  aubergine: ["#3a2440", "#e8b04a", "#674843", "#f0e3c4", "#b9aa9c", "#9a7146"], walnut: ["#3d2b1f", "#e8b04a", "#694e2a", "#f0e3c4", "#baac92", "#9b7437"],
-  prussian: ["#1c3040", "#e8a24f", "#514e44", "#f0e2c4", "#b0ad9c", "#8c6f48"], teal: ["#1d3f3e", "#e8b04a", "#313d2e", "#f0e3c4", "#b1b29c", "#8d7d45"],
-  sepia: ["#6b4e33", "#f0c869", "#5f482c", "#f1e4c6", "#d6c6a9", "#b49151"], olive: ["#4a4a2c", "#e8b04a", "#4b4323", "#f0e3c4", "#c2b899", "#a1823c"],
-  ash: ["#4a4744", "#e8794f", "#4b3932", "#f0dfc4", "#c2b4a0", "#a1624a"], gold: ["#c8a865", "#8f2516", "#e7ce88", "#2b1d0e", "#4e3c21", "#ac663e"],
+  deeper: ["#2f2719", "#d9907c", "#513c2d", "#ddceb9", "#a99c89", "#7c5646", "#d6bf8f"],
+  leather: ["#33251a", "#dbb776", "#55422c", "#ddd0b9", "#aa9d89", "#7f6743", "#5b3d24"],
+  oxblood: ["#36191a", "#dbb776", "#57392c", "#ddd0b9", "#ab9989", "#806043", "#5a1f1a"],
+  slate: ["#23282f", "#e0957a", "#493e3e", "#ddceb9", "#a59c90", "#785951", "#38414d"],
+  moss: ["#262d21", "#daad76", "#4a4732", "#ddd0b9", "#a69f8b", "#776747", "#3e4a33"],
+  charcoal: ["#262321", "#da9276", "#4a3932", "#ddceb9", "#a69b8b", "#775547", "#2a2622"],
+  midnight: ["#1a2133", "#dbb776", "#413f40", "#ddd0b9", "#a29c91", "#716451", "#1f2a44"],
+  indigo: ["#1d1e36", "#dbb776", "#433d43", "#ddd0b9", "#a39b92", "#726353", "#2c2f5e"],
+  brick: ["#3a1d18", "#e3c27e", "#5c3e2c", "#ddd1b9", "#ac9b89", "#866746", "#7d2e24"],
+  smoke: ["#283039", "#e7cf97", "#474948", "#ded2bb", "#a7a194", "#7e7863", "#536474"],
+  bottle: ["#1b3024", "#dbb776", "#414b34", "#ddd0b9", "#a3a08c", "#716d49", "#1f3a2b"],
+  burgundy: ["#351a24", "#dbb776", "#563934", "#ddd0b9", "#ab998c", "#806149", "#4a1626"],
+  aubergine: ["#2c1e31", "#dbb776", "#4f3d3f", "#ddd0b9", "#a89b90", "#7b6350", "#3a2440"],
+  walnut: ["#2e231b", "#dbb776", "#51412d", "#ddd0b9", "#a89c8a", "#7c6644", "#3d2b1f"],
+  prussian: ["#1a2a36", "#daad76", "#404443", "#ddd0b9", "#a29e92", "#706553", "#1c3040"],
+  teal: ["#1a3231", "#dbb776", "#3d4a3d", "#ddd0b9", "#a2a190", "#716e50", "#1d3f3e"],
+  sepia: ["#36291c", "#e3c27e", "#55452e", "#ddd1b9", "#ab9f8a", "#846e48", "#6b4e33"],
+  olive: ["#2f2f1e", "#dbb776", "#4e472e", "#ddd0b9", "#a9a08a", "#7c6c46", "#4a4a2c"],
+  ash: ["#2b2a28", "#da9276", "#4e3f38", "#ddceb9", "#a89d8e", "#7a594b", "#4a4744"],
+  gold: ["#3a3019", "#e09a7c", "#58432b", "#ddcfb9", "#ac9f89", "#856046", "#c8a865"],
 };
-const GROUNDS = Object.values(PAGE).filter(p => p[3] !== "#2b1d0e").map(p => p[0]);  // the dark ones: a cream letter reads on them
+const GROUNDS = Object.entries(PAGE).filter(([key]) => key !== "deeper" && key !== "gold").map(([, p]) => p[6]);  // a cream letter reads on them
 
-function pageColour(key) {  // the page takes a song's colour, or stays old paper
+function pageColour(key) {  // the page takes a song's colour, or stays the dark ground
   const p = PAGE[key];
   document.body.classList.toggle("paged", !!p);
   const names = ["--page", "--page-accent", "--page-lit", "--page-ink", "--page-faint", "--page-rule"];
-  names.forEach((name, i) => p ? document.body.style.setProperty(name, p[i]) : document.body.style.removeProperty(name));
+  const root = document.documentElement.style;
+  names.forEach((name, i) => p ? root.setProperty(name, p[i]) : root.removeProperty(name));
 }
 
 const STATUS_WORDS = { concept: "Concept", draft: "Draft", "in progress": "In progress", polishing: "Polishing", finished: "Finished" };
@@ -194,7 +205,7 @@ function seeded(text) {  // the same number for the same text, so a cover's colo
 function cover(kind, item) {
   const name = kind === "song" ? `covers/song-${item.id}.png` : `covers/${item.code}.png`;
   const have = state.entries?.has(name);
-  const tint = kind === "song" ? (PAGE[item.page_color]?.[0] || GROUNDS[seeded(item.id) % GROUNDS.length])
+  const tint = kind === "song" ? (PAGE[item.page_color]?.[6] || GROUNDS[seeded(item.id) % GROUNDS.length])
                                : GROUNDS[seeded(item.code) % GROUNDS.length];
   const ring = kind === "memo" && STATUS_COLORS[item.status] ? `;border:2px solid ${STATUS_COLORS[item.status]}` : "";
   const letter = (String(item.title || "?").match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase();
@@ -229,13 +240,17 @@ function totalWords(seconds) {  // "18 m", "2 h 5 m", as the desktop's search pl
 
 // --- Screens ---------------------------------------------------------------------------------------------
 
+// The title bar's own buttons for this page (Open is always there)
+function setActions(html) { document.getElementById("actions").innerHTML = html; }
+
 function render() {
   const data = state.data;
-  document.getElementById("saved").textContent = data ? `Saved ${when(data.saved)} · save ${data.save}` : "Nothing opened yet";
   const [, kind, id] = location.hash.split("/");
   const back = document.getElementById("back");
   back.hidden = !kind || !data;
-  back.textContent = trail.length > 1 ? "‹ Back" : "‹ Library";
+  back.setAttribute("aria-label", trail.length > 1 ? "Back" : "Library");
+  document.getElementById("wordmark").hidden = !back.hidden;
+  setActions("");
   updatePending();
   pageColour(null);
   if (!data) return welcome();
@@ -249,11 +264,12 @@ function render() {
 function welcome() {
   view.innerHTML = `
     <div class="welcome">
-      <img src="icons/icon-192.png" alt="" width="88" height="88">
+      <img src="icons/icon-192.png" alt="" width="76" height="76">
       <h1>Hearthsong</h1>
       <p>Tap <b>Open</b>, then go to <b>Drive → Hearthsong → Saved</b> and pick <b>Hearthsong backup.zip</b>.
         To play your songs, open <b>Hearthsong songs.zip</b> next to it too.</p>
-      <p class="hint">Hearthsong writes them on your PC. Once opened, they stay on this phone and work offline.</p>
+      <label class="primary" for="picker">Open</label>
+      <p class="small">Hearthsong writes them on your PC. Once opened, they stay on this phone and work offline.</p>
     </div>`;
 }
 
@@ -261,46 +277,69 @@ function matches(text) {
   return !state.search || String(text || "").toLowerCase().includes(state.search.toLowerCase());
 }
 
+// One set of line icons: the desktop's own drawings (icons.py), and a few more in the same line
 const ICONS = {
-  list: `<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="3" height="3"/><rect x="6" y="3" width="9" height="1.4"/><rect x="1" y="6.5" width="3" height="3"/><rect x="6" y="7.3" width="9" height="1.4"/><rect x="1" y="11" width="3" height="3"/><rect x="6" y="11.8" width="9" height="1.4"/></svg>`,
-  grid: `<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6"/><rect x="9" y="1" width="6" height="6"/><rect x="1" y="9" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/></svg>`,
+  search: `<path d="M13.4 8.6C13.4 11.2 11.2 13.4 8.6 13.4C6 13.4 3.8 11.2 3.8 8.6C3.8 6 6 3.8 8.6 3.8C11.2 3.8 13.4 6 13.4 8.6M12.2 12.2L16.8 16.8"/>`,
+  quill: `<path d="M3.6 17.2C7 11 11 6 17.2 2.4C15.6 7.6 12 12 6 14.4M3.6 17.2L2.4 18.8M8.4 12L10.4 12.8M10.4 9.8L12.4 10.6M12.4 7.6L14.4 8.4"/>`,
+  sound: `<path d="M4.8 2.8L4.8 17.2M10 2.8L10 17.2M15.2 2.8L15.2 17.2"/><path class="f" d="M6.6 12.4C6.6 13.4 5.8 14.2 4.8 14.2C3.8 14.2 3 13.4 3 12.4C3 11.4 3.8 10.6 4.8 10.6C5.8 10.6 6.6 11.4 6.6 12.4M11.8 6.4C11.8 7.4 11 8.2 10 8.2C9 8.2 8.2 7.4 8.2 6.4C8.2 5.4 9 4.6 10 4.6C11 4.6 11.8 5.4 11.8 6.4M17 10.8C17 11.8 16.2 12.6 15.2 12.6C14.2 12.6 13.4 11.8 13.4 10.8C13.4 9.8 14.2 9 15.2 9C16.2 9 17 9.8 17 10.8"/>`,
+  save: `<path d="M2.8 12L2.8 17.2L17.2 17.2L17.2 12M10 2.4L10 13.2M6.4 9.6L10 13.2L13.6 9.6"/>`,
+  check: `<path d="M3.2 10.4L8 15.2L17.2 4.8"/>`,
+  list: `<path d="M7.5 5H17M7.5 10H17M7.5 15H17M3 5h1M3 10h1M3 15h1"/>`,
+  grid: `<path d="M3 3h5.5v5.5H3zM11.5 3H17v5.5h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z"/>`,
+  play: `<path class="f" d="M6 3.5L16.5 10L6 16.5Z"/>`,
+  pause: `<path class="f" d="M5 4h3.4v12H5zM11.6 4H15v12h-3.4z"/>`,
+  chevron: `<path d="M7.5 4L13.5 10L7.5 16"/>`,
+  back10: `<path d="M13.4 4.1C12.4 3.5 11.2 3.2 10 3.2C6.2 3.2 3.2 6.2 3.2 10C3.2 13.8 6.2 16.8 10 16.8C13.3 16.8 16.1 14.4 16.7 11.2M10.6 3.7L13.4 4.1L13 6.9"/><text x="10" y="12.6" text-anchor="middle">10</text>`,
+  box: `<path d="M3.5 5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-10a1.5 1.5 0 0 1-1.5-1.5z"/>`,
+  ticked: `<path d="M3.5 5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-10a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M6.5 10.3L9 12.8L13.6 7.4"/>`,
 };
+const icon = (name) => `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">${ICONS[name]}</svg>`;
 state.view = localStorage.getItem("hearthsong-view") === "grid" ? "grid" : "list";
 state.open = new Set();  // songs folded open in the list
 
 function library() {
   const filters = ["", ...STATUSES].map(s =>
-    `<button class="chip${state.status === s ? " on" : ""}" data-status="${esc(s)}">${s ? dot(s) + esc(TIERS[s]) : "All"}</button>`).join("");
-  const total = state.data.memos.reduce((t, m) => t + (m.length || 0), 0);
-  const count = state.data.memos.length;
+    `<button class="chip${state.status === s ? " on" : ""}" data-status="${esc(s)}" aria-pressed="${state.status === s}">${s ? dot(s) + esc(TIERS[s]) : "All"}</button>`).join("");
+  const { memos, saved, save } = state.data;
+  const total = memos.reduce((t, m) => t + (m.length || 0), 0);
   view.innerHTML = `
     <div class="tools">
-      <div class="plate"><span class="glass" aria-hidden="true">⌕</span>
-        <input type="search" id="search" placeholder="Search…" value="${esc(state.search)}" autocomplete="off" aria-label="Search songs and memos">
-        <span class="totals"><i>✦</i>${count} ${count === 1 ? "memo" : "memos"} · ${totalWords(total)}<i>✦</i></span></div>
-      <div class="bar"><div class="chips">${filters}</div>
-        <div class="views" role="group" aria-label="View">
-          <button data-view="list" class="${state.view === "list" ? "on" : ""}" aria-label="List" aria-pressed="${state.view === "list"}">${ICONS.list}</button>
-          <button data-view="grid" class="${state.view === "grid" ? "on" : ""}" aria-label="Grid" aria-pressed="${state.view === "grid"}">${ICONS.grid}</button>
-        </div></div>
+      <div class="searchline" id="searchline" ${state.search ? "" : "hidden"}>
+        <input type="search" id="search" placeholder="Search songs and memos" value="${esc(state.search)}" autocomplete="off" aria-label="Search songs and memos"></div>
+      <div class="chips">${filters}</div>
     </div>
     <div id="results"></div>
-    <p class="storage" id="storage"></p>`;
+    <p class="storage">${memos.length} ${memos.length === 1 ? "memo" : "memos"} · ${totalWords(total)}<br>Saved ${when(saved)} · save ${save}<br><span id="storage"></span></p>`;
+  setActions(`<button id="find" aria-label="Search" aria-controls="searchline">${icon("search")}</button><button id="viewmode"></button>`);
   fillStorage();
   libraryRows();
-  const search = document.getElementById("search");
+  const search = document.getElementById("search"), line = document.getElementById("searchline"), find = document.getElementById("find");
   search.addEventListener("input", () => { state.search = search.value; libraryRows(); });  // only the lists: the box keeps the keyboard
+  find.setAttribute("aria-expanded", String(!line.hidden));
+  find.addEventListener("click", () => {  // open it ready to type; closing it shows everything again
+    line.hidden = !line.hidden;
+    find.setAttribute("aria-expanded", String(!line.hidden));
+    if (!line.hidden) return search.focus();
+    if (state.search) { state.search = search.value = ""; libraryRows(); }
+  });
   view.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
     state.status = b.dataset.status;
-    view.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
+    view.querySelectorAll(".chip").forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", String(c === b)); });
     libraryRows();
   }));
-  view.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
-    state.view = b.dataset.view;
+  const mode = document.getElementById("viewmode");
+  const drawMode = () => {  // the button shows the view it changes to
+    const other = state.view === "list" ? "grid" : "list";
+    mode.innerHTML = icon(other);
+    mode.setAttribute("aria-label", other === "grid" ? "Show as a grid" : "Show as a list");
+  };
+  drawMode();
+  mode.addEventListener("click", () => {
+    state.view = state.view === "list" ? "grid" : "list";
     localStorage.setItem("hearthsong-view", state.view);
-    view.querySelectorAll("[data-view]").forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", String(c === b)); });
+    drawMode();
     libraryRows();
-  }));
+  });
 }
 
 function libraryRows() {
@@ -322,21 +361,23 @@ function libraryRows() {
     songsHtml = songsHtml && `<div class="grid">${songsHtml}</div>`;
     memosHtml = memosHtml && `<div class="grid">${memosHtml}</div>`;
   } else {
-    const memoRow = (m, label) => `<a class="row" href="#/memo/${m.code}">${cover("memo", m)}<span class="name">${esc(m.title)}${label ? `<span class="label">${esc(label)}</span>` : ""}</span>
+    const memoRow = (m, label) => `<a class="row" href="#/memo/${m.code}">${cover("memo", m)}<span class="name">${esc(m.title)}${label ? `<span class="label">${label}</span>` : ""}</span>
                <span class="meta">${length(m.length)}</span></a>`;
+    const said = (status, more) => [status && dot(status) + STATUS_WORDS[status], more].filter(Boolean).join(" · ");
     songsHtml = shownSongs.map(s => {
       const open = state.open.has(s.id);
-      const pieces = open ? `<div class="subrows">${s.pieces.map(p => byCode.get(p.memo)).filter(Boolean).map(m => memoRow(m)).join("")}</div>` : "";
-      return `<div class="songrow"><button class="fold${open ? " open" : ""}" data-fold="${s.id}" aria-label="${open ? "Hide" : "Show"} its pieces" aria-expanded="${open}" ${s.pieces.length ? "" : "disabled"}>›</button>
-        <a class="row" href="#/song/${s.id}">${cover("song", s)}<span class="name">${esc(s.title)}</span><span class="meta">${length(songLength(s, byCode)) || "—"}</span></a></div>${pieces}`;
+      const pieces = open ? `<div class="subrows">${s.pieces.map(p => byCode.get(p.memo)).filter(Boolean).map(m => memoRow(m, said(m.status))).join("")}</div>` : "";
+      const count = s.pieces.length ? `${s.pieces.length} piece${s.pieces.length === 1 ? "" : "s"}` : "";
+      const label = said(s.status, count);
+      return `<div class="songrow"><a class="row" href="#/song/${s.id}">${cover("song", s)}<span class="name">${esc(s.title)}${label ? `<span class="label">${label}</span>` : ""}</span><span class="meta">${length(songLength(s, byCode))}</span></a>
+        <button class="fold${open ? " open" : ""}" data-fold="${s.id}" aria-label="${open ? "Hide" : "Show"} its pieces" aria-expanded="${open}" ${s.pieces.length ? "" : "disabled"}>${icon("chevron")}</button></div>${pieces}`;
     }).join("");
-    memosHtml = loose.map(m => memoRow(m)).join("");
+    memosHtml = loose.map(m => memoRow(m, said(m.status))).join("");
     songsHtml = songsHtml && `<div class="rows">${songsHtml}</div>`;
     memosHtml = memosHtml && `<div class="rows">${memosHtml}</div>`;
   }
   document.getElementById("results").innerHTML = `
     ${missingSongs()}
-    ${!grid && (songsHtml || memosHtml) ? `<div class="ledger-head"><span>Song name</span><span>Length</span></div>` : ""}
     ${songsHtml ? heading("Songs", shownSongs.length) + songsHtml : ""}
     ${memosHtml ? heading("Loose memos", loose.length) + memosHtml : ""}
     ${!songsHtml && !memosHtml ? `<p class="empty">Nothing matches.</p>` : ""}`;
@@ -354,7 +395,7 @@ function songPage(song) {
   const editing = state.editing === "song:" + song.id;
   const byCode = new Map(state.data.memos.map(m => [m.code, m]));
   const facts = [
-    song.status && `${dot(song.status)}${esc(TIERS[song.status])}`, song.rating && stars(song.rating),
+    song.status && `${dot(song.status)}${STATUS_WORDS[song.status]}`, song.rating && stars(song.rating),
     song.mood && esc(song.mood), song.genre && esc(song.genre), song.song_key && `Key ${esc(song.song_key)}`,
     song.bpm && `${esc(song.bpm)} BPM`, song.stage && esc(song.stage),
   ].filter(Boolean).map(f => `<span class="fact">${f}</span>`).join("");
@@ -372,7 +413,7 @@ function songPage(song) {
   }).join("");
   const tickAttr = (s) => typeof s.id === "number" ? `data-tick="${s.id}"` : s.unsent ? `data-ticknew="${esc(s.id.slice(4))}"` : "disabled";
   const steps = song.next_steps.map(s => `<li class="${s.done ? "done" : ""}"><button class="tick" ${tickAttr(s)}
-      aria-label="${s.done ? "Untick" : "Tick"}">${s.done ? "☑" : "☐"}</button><span>${esc(s.text)}${isNew(s) ? newTag : ""}</span>${removeButton(s, editing)}</li>`).join("");
+      aria-label="${s.done ? "Untick" : "Tick"}">${icon(s.done ? "ticked" : "box")}</button><span>${esc(s.text)}${isNew(s) ? newTag : ""}</span>${removeButton(s, editing)}</li>`).join("");
   const fragments = song.fragments.map(f => f.kind === "voice"
     ? `<div class="fragment"><div class="small">${KINDS.voice}${f.label ? ": " + esc(f.label) : ""}${isNew(f) ? newTag : ""}${removeButton(f, editing)}</div><audio controls preload="none" data-file="${esc(f.file)}"></audio></div>`
     : `<div class="fragment"><div class="small">${esc(KINDS[f.kind] || "")}${isNew(f) ? newTag : ""}${removeButton(f, editing)}</div><div class="text">${esc(f.text)}</div></div>`).join("");
@@ -394,11 +435,10 @@ function songPage(song) {
         <label class="field"><span>Notes</span><textarea name="notes" rows="5">${esc(song.notes)}</textarea></label>
         <div class="formbuttons"><button class="primary">Done</button><button type="button" id="canceledit">Cancel</button></div>
       </form></section>` : `
-      <div class="songtitle"><h1><span class="initial">${title.slice(0, 1)}</span>${title.slice(1)}</h1>
+      <div class="songtitle"><h1>${title}</h1>
         ${song.subtitle ? `<p class="subtitle">${esc(song.subtitle)}</p>` : ""}</div>
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${song.info ? `<p class="info">${esc(song.info)}</p>` : ""}
-      <div class="editrow"><button class="editbtn" id="edit">✎ Edit</button></div>
       ${section("Notes", song.notes ? `<div class="written text">${esc(song.notes)}</div>` : "")}`}
       ${section("Chords", chords)}
       ${section("Pieces", pieces ? `<div class="rows">${pieces}</div>` : "")}
@@ -407,6 +447,7 @@ function songPage(song) {
       ${section("Journal", journal + (editing ? addForm("journal") : ""))}
       ${section("Inspiration", (inspo ? `<div class="inspo">${inspo}</div>` : "") + (editing ? addForm("inspiration") : ""))}
     </article>`;
+  if (!editing) setActions(`<button id="edit" aria-label="Edit">${icon("quill")}</button>`);
   fillFiles();
   fillCovers();
   hookPlayButtons();
@@ -420,7 +461,7 @@ function memoPage(memo) {
   const song = memo.song != null ? state.data.songs.find(s => s.id === memo.song) : null;
   pageColour(song?.page_color);  // a piece's lyrics page takes its song's colour, as on the desktop
   const facts = [
-    memo.status && `${dot(memo.status)}${esc(TIERS[memo.status])}`, memo.rating && stars(memo.rating),
+    memo.status && `${dot(memo.status)}${STATUS_WORDS[memo.status]}`, memo.rating && stars(memo.rating),
     memo.length && length(memo.length), memo.date && when(memo.date, false), memo.part && esc(memo.part),
   ].filter(Boolean).map(f => `<span class="fact">${f}</span>`).join("");
   const lines = memo.lyrics?.lines || [];
@@ -431,8 +472,7 @@ function memoPage(memo) {
     <article class="page">
       <div class="memohead">${cover("memo", memo)}
         <div class="titles"><h1>${esc(memo.title)}</h1>
-          ${song ? `<p class="subtitle">from <a href="#/song/${song.id}">${esc(song.title)}</a></p>` : ""}</div>
-        <button class="editbtn" id="edit">${editing ? "Done" : "✎ Edit"}</button></div>
+          ${song ? `<p class="subtitle">from <a href="#/song/${song.id}">${esc(song.title)}</a></p>` : ""}</div></div>
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${memo.info ? `<p class="info">${esc(memo.info)}</p>` : ""}
       ${editing ? `<section class="card">${memoEditor(memo)}</section>` : ""}
@@ -446,6 +486,7 @@ function memoPage(memo) {
         <div class="keyline" id="key"></div><div class="sheet" id="sheet"></div></section>`
       : `<p class="empty">No lyrics or chords yet.</p>`}
     </article>`;
+  setActions(`<button id="edit" aria-label="${editing ? "Done" : "Edit"}" class="${editing ? "on" : ""}">${icon(editing ? "check" : "quill")}</button>`);
   state.shift = { capo: 0, semi: 0 };  // only for looking, like the PC's sheet: never saved
   drawSheet(memo);
   fillCovers();
@@ -582,20 +623,20 @@ const onDrive = (memo) => memo.copy ?? !!memo.month;  // the PC made a copy (bac
 function listenNote(memo) {
   if (findCopy(memo)) return "";
   if (!onDrive(memo)) return "No listening copy yet: Hearthsong makes them on the PC while it's open.";
-  return `To play it, tap Open and pick ${copyZips.size ? "the newest " : ""}Hearthsong songs.zip (Drive → Hearthsong → Saved).`;
+  return `To play it, tap Open (top right) and pick ${copyZips.size ? "the newest " : ""}Hearthsong songs.zip (Drive → Hearthsong → Saved).`;
 }
 
 function missingSongs() {
   const missing = state.data.memos.filter(m => onDrive(m) && !findCopy(m)).length;
   if (!missing) return "";
   return `<p class="hint">${copyZips.size ? `${missing} song${missing === 1 ? " isn't" : "s aren't"} on this phone yet.` : "Your songs aren't on this phone yet."}
-    To play them, tap Open and pick <b>Hearthsong songs.zip</b> in Drive → Hearthsong → Saved.</p>`;
+    To play them, tap Open (top right) and pick <b>Hearthsong songs.zip</b> in Drive → Hearthsong → Saved.</p>`;
 }
 
 function playButton(memo, big = false) {
   const on = player.memo?.code === memo.code && !audio.paused;
   return `<button class="play${big ? " big" : ""}" data-play="${esc(memo.code)}" aria-label="${on ? "Pause" : "Play"} ${esc(memo.title)}"
-           ${onDrive(memo) || findCopy(memo) ? "" : "disabled"}>${on ? "❚❚" : "▶"}${big ? `<span>${on ? "Pause" : "Play"}</span>` : ""}</button>`;
+           ${onDrive(memo) || findCopy(memo) ? "" : "disabled"}>${icon(on ? "pause" : "play")}${big ? `<span>${on ? "Pause" : "Play"}</span>` : ""}</button>`;
 }
 
 function hookPlayButtons() {
@@ -666,6 +707,14 @@ function clock(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+function showIcon(button, name) {  // changes a button's icon, only when it's another one
+  if (button.dataset.icon === name) return;
+  button.dataset.icon = name;
+  button.querySelector("svg").outerHTML = icon(name);
+}
+
+const fill = (slider) => slider.style.setProperty("--fill", `${(slider.value - slider.min) / (slider.max - slider.min) * 100}%`);  // the part before the knob
+
 function updateBar() {
   const memo = player.memo;
   bar.hidden = !memo;
@@ -676,14 +725,15 @@ function updateBar() {
   title.href = `#/memo/${memo.code}`;
   const pcover = document.getElementById("pcover");
   if (pcover.dataset.code !== memo.code) { pcover.dataset.code = memo.code; pcover.innerHTML = cover("memo", memo); fillCovers(pcover); }
-  document.getElementById("pplay").textContent = audio.paused ? "▶" : "❚❚";
+  showIcon(document.getElementById("pplay"), audio.paused ? "play" : "pause");
   document.getElementById("pplay").setAttribute("aria-label", audio.paused ? "Play" : "Pause");
   const duration = isFinite(audio.duration) ? audio.duration : (memo.length || 0);
   if (!seeking) seek.value = duration ? Math.round(audio.currentTime / duration * 1000) : 0;
+  fill(seek);
   document.getElementById("ptime").textContent = `${clock(audio.currentTime)} / ${clock(duration)}`;
   view.querySelectorAll("[data-play]").forEach(b => {
     const on = b.dataset.play === memo.code && !audio.paused;
-    b.firstChild.textContent = on ? "❚❚" : "▶";
+    showIcon(b, on ? "pause" : "play");
     const word = b.querySelector("span");
     if (word) word.textContent = on ? "Pause" : "Play";
   });
@@ -696,6 +746,7 @@ document.getElementById("pplay").addEventListener("click", () => {
 document.getElementById("pback").addEventListener("click", () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
 seek.addEventListener("input", () => {
   seeking = true;
+  fill(seek);
   const duration = audio.duration || player.memo?.length || 0;
   document.getElementById("ptime").textContent = `${clock(seek.value / 1000 * duration)} / ${clock(duration)}`;
 });
@@ -764,6 +815,7 @@ function setSpeed(percent) {
   sound.speed = percent;
   audio.playbackRate = percent / 100;  // the phone's own speed control: almost no battery
   document.getElementById("speed").value = percent;
+  fill(document.getElementById("speed"));
   document.getElementById("speedv").textContent = percent + "%";
 }
 
@@ -806,6 +858,7 @@ function reverbGraph() {  // made the first time reverb is turned up (from then 
 function setReverb(amount) {
   sound.reverb = amount;
   document.getElementById("reverb").value = amount;
+  fill(document.getElementById("reverb"));
   document.getElementById("reverbv").textContent = amount;
   document.getElementById("reverbnote").hidden = !amount;
   if (!amount && !sound.ctx) return;
@@ -820,8 +873,8 @@ function updateSoundButton() {
   const on = sound.speed !== 100 || sound.reverb > 0;
   const button = document.getElementById("psound");
   button.classList.toggle("on", on);
-  button.textContent = !on ? "Slow · Reverb" : sound.speed === 100 ? "Reverb"
-                    : sound.reverb ? `${sound.speed}% · reverb` : `${sound.speed}%`;
+  document.getElementById("psoundv").textContent = sound.speed !== 100 ? `${sound.speed}%` : "";
+  button.setAttribute("aria-label", !on ? "Slow and reverb" : `Slow and reverb: ${sound.speed}%, reverb ${sound.reverb}`);
 }
 
 document.getElementById("psound").addEventListener("click", () => {
@@ -844,6 +897,8 @@ document.getElementById("plain").addEventListener("click", () => { setSpeed(100)
 // a new memo's address resets the speed on some phones: put it back once it's loaded
 audio.addEventListener("loadedmetadata", () => { audio.playbackRate = sound.speed / 100; setKeepPitch(sound.keepPitch); });
 setKeepPitch(true);
+fill(document.getElementById("speed"));
+fill(document.getElementById("reverb"));
 
 // --- Start -------------------------------------------------------------------------------------------------
 
