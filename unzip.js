@@ -3,6 +3,8 @@
 "use strict";
 
 const Unzip = (() => {
+  const MAX32 = 0xffffffff;  // "too big for this field": the real number is in a longer one (zip64)
+
   async function entries(blob) {
     // The table of contents ends with a record that starts "PK\5\6", in the last 64 KB.
     const tailSize = Math.min(blob.size, 65557);
@@ -12,9 +14,19 @@ const Unzip = (() => {
       if (tail.getUint32(i, true) === 0x06054b50) { end = i; break; }
     }
     if (end < 0) throw new Error("This isn't a zip file.");
-    const count = tail.getUint16(end + 10, true);
-    const dirSize = tail.getUint32(end + 12, true);
-    const dirStart = tail.getUint32(end + 16, true);
+    let count = tail.getUint16(end + 10, true);
+    let dirSize = tail.getUint32(end + 12, true);
+    let dirStart = tail.getUint32(end + 16, true);
+    if (count === 0xffff || dirSize === MAX32 || dirStart === MAX32) {  // a big zip (over 2 GB): the longer record before it
+      const at = blob.size - tailSize + end - 20;
+      const locator = new DataView(await blob.slice(at, at + 20).arrayBuffer());
+      if (locator.getUint32(0, true) !== 0x07064b50) throw new Error("The zip's table of contents is damaged.");
+      const from = Number(locator.getBigUint64(8, true));
+      const big = new DataView(await blob.slice(from, from + 56).arrayBuffer());
+      count = Number(big.getBigUint64(32, true));
+      dirSize = Number(big.getBigUint64(40, true));
+      dirStart = Number(big.getBigUint64(48, true));
+    }
     const dir = new DataView(await blob.slice(dirStart, dirStart + dirSize).arrayBuffer());
     const decoder = new TextDecoder();
     const found = new Map();
@@ -23,12 +35,20 @@ const Unzip = (() => {
       if (dir.getUint32(at, true) !== 0x02014b50) throw new Error("The zip's table of contents is damaged.");
       const flags = dir.getUint16(at + 8, true);
       const method = dir.getUint16(at + 10, true);
-      const packed = dir.getUint32(at + 20, true);
-      const size = dir.getUint32(at + 24, true);
+      let packed = dir.getUint32(at + 20, true);
+      let size = dir.getUint32(at + 24, true);
       const nameLen = dir.getUint16(at + 28, true);
       const extraLen = dir.getUint16(at + 30, true);
       const commentLen = dir.getUint16(at + 32, true);
-      const local = dir.getUint32(at + 42, true);
+      let local = dir.getUint32(at + 42, true);
+      for (let x = at + 46 + nameLen, stop = x + extraLen; x + 4 <= stop; x += 4 + dir.getUint16(x + 2, true)) {
+        if (dir.getUint16(x, true) !== 1) continue;  // 1: the zip64 numbers, only those that didn't fit, in this order
+        let v = x + 4;
+        const next = () => { v += 8; return Number(dir.getBigUint64(v - 8, true)); };
+        if (size === MAX32) size = next();
+        if (packed === MAX32) packed = next();
+        if (local === MAX32) local = next();
+      }
       const nameBytes = new Uint8Array(dir.buffer, dir.byteOffset + at + 46, nameLen);
       const name = (flags & 0x800) ? decoder.decode(nameBytes) : decodeCp437(nameBytes);
       found.set(name, { name, method, packed, size, local });

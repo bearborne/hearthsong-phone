@@ -342,15 +342,12 @@ async function fillStorage() {
   const box = document.getElementById("storage");
   if (!box || !navigator.storage?.estimate) return;
   const { usage } = await navigator.storage.estimate();
-  const months = [...state.haveMonths];
-  box.innerHTML = `On this phone: ${Math.round(usage / 1e6)} MB${months.length
+  box.innerHTML = `On this phone: ${Math.round(usage / 1e6)} MB${copyZips.size
     ? ` · <button class="link" id="dropcopies">Remove listening copies</button>` : ""}`;
   document.getElementById("dropcopies")?.addEventListener("click", async () => {
-    if (!confirm("Remove the listening copies from this phone? Memos can't play until you open their month zips again.")) return;
+    if (!confirm("Remove the listening copies from this phone? Memos can't play until you open Hearthsong songs.zip again.")) return;
     audio.pause();
-    for (const m of months) await unstore("listen:" + m);
-    state.haveMonths.clear();
-    window.monthZips.clear();
+    for (const key of [...copyZips.keys()]) await dropCopies(key);
     render();
   });
 }

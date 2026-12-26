@@ -5,7 +5,7 @@ server and no sign-in: it opens the backup Hearthsong writes into Google Drive e
 (`Drive\Hearthsong\Saved\Hearthsong backup.zip`) and keeps it on the phone, so it works offline.
 
 Stage 3: library + full song pages + lyrics and chords, read-only.
-Stage 4: plays the listening copies (`Saved\Listening\<month>.zip`, picked with Open alongside the backup),
+Stage 4: plays the listening copies (all in one zip, `Saved\Hearthsong songs.zip`, next to the backup; picked with Open),
 with the lyrics lighting up along; Capo and Transpose for looking.
 Stage 5: Speed with keep pitch, Reverb (made in code, no sound file), "Slowed + reverb"; not saved.
 Stages 6–9 (now): Edit song pages and memos, add pictures and audio, Send changes (a zip saved into
@@ -34,5 +34,5 @@ http://localhost:8773. Tap Open and pick a `Hearthsong backup.zip`.
 1. It's online at https://bearborne.github.io/hearthsong-phone/ (repository bearborne/hearthsong-phone, GitHub Pages
    from main). Push only when the user says so. The page holds no songs: they only live in Drive and on the phone.
 2. On the iPhone: open the page in Safari → Share → Add to Home Screen.
-3. Open it from the Home Screen → Open → Drive → Hearthsong → Saved → `Hearthsong backup.zip` (and the month zips in
-   `Listening`, several can be picked at once).
+3. Open it from the Home Screen → Open → Drive → Hearthsong → Saved → `Hearthsong backup.zip`, and
+   `Hearthsong songs.zip` next to it for playing (both can be picked at once).

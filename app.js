@@ -1,7 +1,7 @@
 // Hearthsong on the iPhone: stage 3 of PHONE_COMPANION_PLAN.md (in the Hearthsong folder).
 // Opens the backup Hearthsong writes into Drive on every close (Saved\Hearthsong backup.zip), keeps it on
 // the phone (IndexedDB) so it works offline, and shows the library and full song pages. Read-only for now.
-// Stage 4: the listening copies (Saved\Listening\<month>.zip) play here, with the lyrics lighting up along.
+// Stage 4: the listening copies (Saved\Hearthsong songs.zip, all in one) play here, with the lyrics lighting up along.
 "use strict";
 
 const FORMAT = 1;  // the newest phone.json this page understands (phone.py PHONE_FORMAT)
@@ -81,33 +81,46 @@ document.getElementById("picker").addEventListener("change", async (event) => {
   const files = [...event.target.files];
   event.target.value = "";
   if (!files.length) return;
-  // Several can be picked at once: the backup (the zip with phone.json) and the Listening month zips
-  let backup = false;
-  const opened = [], problems = [];
+  // The backup (the zip with phone.json) and the songs zip (every listening copy), told apart by what's inside
+  let backup = false, songs = 0;
+  const problems = [];
   for (const file of files) {
+    let kept = true;
+    const busy = notice(`Opening ${file.name} (${sizeWords(file.size)})… Keep this page open.`, true);
     try {
       const entries = await Unzip.entries(file);
-      const month = (file.name.match(/(\d{4}-\d{2})/) || [])[1];
       if (entries.has("phone.json")) {
         await load(file);
-        await stored("backup", file);
         backup = true;
-      } else if (month && entries.size && [...entries.keys()].every(n => n.endsWith(".m4a"))) {
-        await stored("listen:" + month, file);
-        months.delete(month);
-        state.haveMonths.add(month);
-        opened.push(month);
+        await stored("backup", file).catch(e => { kept = false; throw e; });
+      } else if (entries.size && [...entries.keys()].every(n => n.endsWith(".m4a"))) {
+        const month = (file.name.match(/^(\d{4}-\d{2})/) || [])[1];  // a month zip from before 2026-12-26 still works
+        const key = "listen:" + (month || "all");
+        addCopies(key, file, entries);
+        songs += entries.size;
+        await stored(key, file).catch(e => { kept = false; throw e; });
+        if (!month) for (const old of [...copyZips.keys()].filter(k => k !== key)) await dropCopies(old);
       } else {
-        problems.push(`${file.name} isn't a Hearthsong backup or listening zip.`);
+        problems.push(`${file.name} isn't a Hearthsong backup or songs zip.`);
       }
     } catch (e) {
-      problems.push(`${file.name}: ${e.message}`);
+      problems.push(openProblem(file, e, kept));
     }
+    busy.remove();
   }
-  const said = [backup && "the backup", opened.length && `listening copies for ${opened.sort().map(monthName).join(", ")}`].filter(Boolean);
-  notice([said.length && `Opened ${said.join(" and ")}.`, ...problems].filter(Boolean).join(" "));
-  if (backup || opened.length) render();
+  const said = [backup && "the backup", songs && `${songs} song${songs === 1 ? "" : "s"} to play`].filter(Boolean);
+  notice([said.length && `Opened ${said.join(" and ")}.`, ...problems].filter(Boolean).join(" "), false, problems.length ? 15000 : 6000);
+  if (backup || songs) render();
 });
+
+const sizeWords = (bytes) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+
+function openProblem(file, e, kept) {
+  if (!kept) return `${file.name} is open, but this phone couldn't keep it (${e.name}): it's gone when the page closes. Is there enough free space?`;
+  if (!file.size || e.name === "NotReadableError" || e.name === "NotFoundError")
+    return `Drive didn't hand over ${file.name}. In the Google Drive app: ⋯ next to the file → Open in → Save to Files → On My iPhone. Then pick it from there.`;
+  return `${file.name}: ${e.message}`;
+}
 
 // --- Small helpers ---------------------------------------------------------------------------------------
 
@@ -130,12 +143,13 @@ function length(seconds) {
 const dot = (status) => `<span class="dot" style="background:${STATUS_COLORS[status] || "transparent"}" title="${esc(status || "no status")}"></span>`;
 const stars = (n) => n ? `<span class="stars" aria-label="${n} stars">${"★".repeat(n)}<span class="off">${"★".repeat(5 - n)}</span></span>` : "";
 
-function notice(text) {
+function notice(text, stay = false, ms = 6000) {  // stay: until .remove(), for something that's still going on
   const box = document.createElement("div");
   box.className = "notice";
   box.textContent = text;
   document.body.append(box);
-  setTimeout(() => box.remove(), 6000);
+  if (!stay) setTimeout(() => box.remove(), ms);
+  return box;
 }
 
 function section(title, body) {  // one of a page's sections: a cream card, as on the desktop's song page
@@ -237,8 +251,9 @@ function welcome() {
     <div class="welcome">
       <img src="icons/icon-192.png" alt="" width="88" height="88">
       <h1>Hearthsong</h1>
-      <p>Tap <b>Open</b>, then go to <b>Drive → Hearthsong → Saved</b> and pick <b>Hearthsong backup.zip</b>.</p>
-      <p class="hint">Hearthsong writes it each time it closes on your PC. Once opened, it stays on this phone and works offline.</p>
+      <p>Tap <b>Open</b>, then go to <b>Drive → Hearthsong → Saved</b> and pick <b>Hearthsong backup.zip</b>.
+        To play your songs, open <b>Hearthsong songs.zip</b> next to it too.</p>
+      <p class="hint">Hearthsong writes them on your PC. Once opened, they stay on this phone and work offline.</p>
     </div>`;
 }
 
@@ -320,7 +335,7 @@ function libraryRows() {
     memosHtml = memosHtml && `<div class="rows">${memosHtml}</div>`;
   }
   document.getElementById("results").innerHTML = `
-    ${missingMonths()}
+    ${missingSongs()}
     ${!grid && (songsHtml || memosHtml) ? `<div class="ledger-head"><span>Song name</span><span>Length</span></div>` : ""}
     ${songsHtml ? heading("Songs", shownSongs.length) + songsHtml : ""}
     ${memosHtml ? heading("Loose memos", loose.length) + memosHtml : ""}
@@ -540,41 +555,47 @@ async function fillFiles() {
 
 // --- Listening copies and the player (stage 4) ------------------------------------------------------------
 
-const months = new Map();  // month → {blob, entries}, read once
-window.monthZips = months;
-state.haveMonths = new Set();
+const copyZips = new Map();  // key on this phone ("listen:all") → {blob, entries}
 const audio = new Audio();
 audio.preload = "auto";
 const player = { memo: null, url: null, ready: null };
-const monthName = (month) => new Date(month + "-15").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
-async function monthZip(month) {
-  if (months.has(month)) return months.get(month);
-  const blob = await stored("listen:" + month);
-  if (!blob) return null;
-  const zip = { blob, entries: await Unzip.entries(blob) };
-  months.set(month, zip);
-  return zip;
+function addCopies(key, blob, entries) {
+  copyZips.set(key, { blob, entries });
 }
+
+async function dropCopies(key) {
+  copyZips.delete(key);
+  await unstore(key).catch(() => {});
+}
+
+function findCopy(memo) {  // the memo's listening copy on this phone, or null
+  for (const { blob, entries } of copyZips.values()) {
+    const entry = entries.get(memo.code + ".m4a");
+    if (entry) return { blob, entry };
+  }
+  return null;
+}
+
+const onDrive = (memo) => memo.copy ?? !!memo.month;  // the PC made a copy (backups before 2026-12-26 say "month")
 
 function listenNote(memo) {
-  if (!memo.month) return "No listening copy yet: Hearthsong makes them on the PC while it's open.";
-  if (!state.haveMonths.has(memo.month)) return `To play it, tap Open and pick Listening → ${memo.month}.zip (in Drive → Hearthsong → Saved).`;
-  return "";
+  if (findCopy(memo)) return "";
+  if (!onDrive(memo)) return "No listening copy yet: Hearthsong makes them on the PC while it's open.";
+  return `To play it, tap Open and pick ${copyZips.size ? "the newest " : ""}Hearthsong songs.zip (Drive → Hearthsong → Saved).`;
 }
 
-function missingMonths() {
-  const wanted = new Set(state.data.memos.map(m => m.month).filter(Boolean));
-  const missing = [...wanted].filter(m => !state.haveMonths.has(m)).sort();
-  if (!missing.length) return "";
-  return `<p class="hint">To play memos here, tap Open and also pick ${missing.length === 1 ? "this zip" : "these zips"} in
-    Drive → Hearthsong → Saved → Listening: ${missing.map(m => `<b>${m}.zip</b>`).join(", ")}.</p>`;
+function missingSongs() {
+  const missing = state.data.memos.filter(m => onDrive(m) && !findCopy(m)).length;
+  if (!missing) return "";
+  return `<p class="hint">${copyZips.size ? `${missing} song${missing === 1 ? " isn't" : "s aren't"} on this phone yet.` : "Your songs aren't on this phone yet."}
+    To play them, tap Open and pick <b>Hearthsong songs.zip</b> in Drive → Hearthsong → Saved.</p>`;
 }
 
 function playButton(memo, big = false) {
   const on = player.memo?.code === memo.code && !audio.paused;
   return `<button class="play${big ? " big" : ""}" data-play="${esc(memo.code)}" aria-label="${on ? "Pause" : "Play"} ${esc(memo.title)}"
-           ${memo.month ? "" : "disabled"}>${on ? "❚❚" : "▶"}${big ? `<span>${on ? "Pause" : "Play"}</span>` : ""}</button>`;
+           ${onDrive(memo) || findCopy(memo) ? "" : "disabled"}>${on ? "❚❚" : "▶"}${big ? `<span>${on ? "Pause" : "Play"}</span>` : ""}</button>`;
 }
 
 function hookPlayButtons() {
@@ -586,10 +607,9 @@ function hookPlayButtons() {
 
 async function prepare(memo) {  // the copy's address set on the player, not playing yet
   if (player.memo?.code === memo.code && player.url) return true;
-  const zip = memo.month && await monthZip(memo.month);
-  const entry = zip && zip.entries.get(memo.code + ".m4a");
-  if (!entry) return false;
-  const blob = await Unzip.read(zip.blob, entry, "audio/mp4");
+  const copy = findCopy(memo);
+  if (!copy) return false;
+  const blob = await Unzip.read(copy.blob, copy.entry, "audio/mp4");
   if (player.url) URL.revokeObjectURL(player.url);
   Object.assign(player, { memo, url: URL.createObjectURL(blob) });
   audio.src = player.url;
@@ -610,7 +630,7 @@ async function toggle(memo) {
     return;
   }
   unlock();
-  if (!await prepare(memo)) return notice(listenNote(memo) || "This memo's listening copy isn't in that zip.");
+  if (!await prepare(memo)) return notice(listenNote(memo));
   audio.play().catch(() => updateBar());  // if the phone wants another tap, the bar's Play button is there
 }
 
@@ -844,7 +864,14 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
   try {
     state.changes = (await stored("changes")) || [];
-    for (const key of await storedKeys()) if (String(key).startsWith("listen:")) state.haveMonths.add(key.slice(7));
+    for (const key of (await storedKeys()).map(String).filter(k => k.startsWith("listen:"))) {
+      try {
+        const zip = await stored(key);
+        addCopies(key, zip, await Unzip.entries(zip));
+      } catch (e) {
+        notice("The songs on this phone couldn't be read. Tap Open and pick Hearthsong songs.zip again.");
+      }
+    }
     const blob = await stored("backup");
     if (blob) await load(blob);
   } catch (e) {
