@@ -1,15 +1,16 @@
 # Hearthsong on the iPhone
 
 The phone side of Hearthsong (plan: `PHONE_COMPANION_PLAN.md` in the Hearthsong folder). A plain web page with no
-server and no sign-in: it opens the backup Hearthsong writes into Google Drive each time it closes
-(`Drive\Hearthsong\Saved\Hearthsong backup.zip`) and keeps it on the phone, so it works offline.
+server and no sign-in: it opens the file Hearthsong writes into iCloud Drive each time it closes
+(`iCloud Drive\Hearthsong\Hearthsong phone.zip`; the full backup in Google Drive opens too) and keeps it on the phone, so it works offline.
 
 Stage 3: library + full song pages + lyrics and chords, read-only.
-Stage 4: plays the listening copies (all in one zip, `Saved\Hearthsong songs.zip`, next to the backup; picked with Open),
+Stage 4: plays the listening copies (all in one zip, `Hearthsong songs.zip`, next to it; picked with Open),
 with the lyrics lighting up along; Capo and Transpose for looking.
 Stage 5: Speed with keep pitch, Reverb (made in code, no sound file), "Slowed + reverb"; not saved.
+The song always plays straight from the player; only the echo is made beside it (iPhones go silent otherwise when slowed).
 Stages 6–9 (now): Edit song pages and memos, add pictures and audio, Send changes (a zip saved into
-Drive → Hearthsong → Changes; Hearthsong takes it in when it opens). Code in `edits.js`.
+iCloud Drive → Hearthsong → Changes; Hearthsong takes it in when it opens). Code in `edits.js`.
 
 ## Files
 
@@ -32,7 +33,7 @@ http://localhost:8773. Tap Open and pick a `Hearthsong backup.zip`.
 ## Putting it on the phone
 
 1. It's online at https://bearborne.github.io/hearthsong-phone/ (repository bearborne/hearthsong-phone, GitHub Pages
-   from main). Push only when the user says so. The page holds no songs: they only live in Drive and on the phone.
+   from main). Push only when the user says so. The page holds no songs: they only live in your own cloud and on the phone.
 2. On the iPhone: open the page in Safari → Share → Add to Home Screen.
-3. Open it from the Home Screen → Open → Drive → Hearthsong → Saved → `Hearthsong backup.zip`, and
+3. Open it from the Home Screen → Open → iCloud Drive → Hearthsong → `Hearthsong phone.zip`, and
    `Hearthsong songs.zip` next to it for playing (both can be picked at once).

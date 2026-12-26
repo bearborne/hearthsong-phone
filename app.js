@@ -1,7 +1,7 @@
 // Hearthsong on the iPhone: stage 3 of PHONE_COMPANION_PLAN.md (in the Hearthsong folder).
-// Opens the backup Hearthsong writes into Drive on every close (Saved\Hearthsong backup.zip), keeps it on
+// Opens the file Hearthsong writes into iCloud Drive on every close (Hearthsong phone.zip; the full backup works too), keeps it on
 // the phone (IndexedDB) so it works offline, and shows the library and full song pages. Read-only for now.
-// Stage 4: the listening copies (Saved\Hearthsong songs.zip, all in one) play here, with the lyrics lighting up along.
+// Stage 4: the listening copies (Hearthsong songs.zip, all in one) play here, with the lyrics lighting up along.
 "use strict";
 
 const FORMAT = 1;  // the newest phone.json this page understands (phone.py PHONE_FORMAT)
@@ -49,7 +49,7 @@ async function storedKeys() {
 async function load(blob) {
   const entries = await Unzip.entries(blob);
   const entry = entries.get("phone.json");
-  if (!entry) throw new Error("This zip has no phone.json. Pick “Hearthsong backup.zip” in Drive → Hearthsong → Saved.");
+  if (!entry) throw new Error("This zip has no phone.json. Pick “Hearthsong phone.zip” in iCloud Drive → Hearthsong.");
   const data = JSON.parse(await (await Unzip.read(blob, entry)).text());
   if (data.app !== "Hearthsong") throw new Error("This isn't a Hearthsong backup.");
   if (data.format > FORMAT) throw new Error("This backup is from a newer Hearthsong. Update the page (close it and open it again while online).");
@@ -108,7 +108,7 @@ document.getElementById("picker").addEventListener("change", async (event) => {
     }
     busy.remove();
   }
-  const said = [backup && "the backup", songs && `${songs} song${songs === 1 ? "" : "s"} to play`].filter(Boolean);
+  const said = [backup && "your library", songs && `${songs} song${songs === 1 ? "" : "s"} to play`].filter(Boolean);
   notice([said.length && `Opened ${said.join(" and ")}.`, ...problems].filter(Boolean).join(" "), false, problems.length ? 15000 : 6000);
   if (backup || songs) render();
 });
@@ -118,7 +118,7 @@ const sizeWords = (bytes) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `
 function openProblem(file, e, kept) {
   if (!kept) return `${file.name} is open, but this phone couldn't keep it (${e.name}): it's gone when the page closes. Is there enough free space?`;
   if (!file.size || e.name === "NotReadableError" || e.name === "NotFoundError")
-    return `Drive didn't hand over ${file.name}. In the Google Drive app: ⋯ next to the file → Open in → Save to Files → On My iPhone. Then pick it from there.`;
+    return `The iPhone didn't hand over ${file.name}. Open the Files app, tap the cloud next to the file so it downloads, then pick it here again.`;
   return `${file.name}: ${e.message}`;
 }
 
@@ -251,7 +251,7 @@ function welcome() {
     <div class="welcome">
       <img src="icons/icon-192.png" alt="" width="88" height="88">
       <h1>Hearthsong</h1>
-      <p>Tap <b>Open</b>, then go to <b>Drive → Hearthsong → Saved</b> and pick <b>Hearthsong backup.zip</b>.
+      <p>Tap <b>Open</b>, then go to <b>iCloud Drive → Hearthsong</b> and pick <b>Hearthsong phone.zip</b>.
         To play your songs, open <b>Hearthsong songs.zip</b> next to it too.</p>
       <p class="hint">Hearthsong writes them on your PC. Once opened, they stay on this phone and work offline.</p>
     </div>`;
@@ -582,14 +582,14 @@ const onDrive = (memo) => memo.copy ?? !!memo.month;  // the PC made a copy (bac
 function listenNote(memo) {
   if (findCopy(memo)) return "";
   if (!onDrive(memo)) return "No listening copy yet: Hearthsong makes them on the PC while it's open.";
-  return `To play it, tap Open and pick ${copyZips.size ? "the newest " : ""}Hearthsong songs.zip (Drive → Hearthsong → Saved).`;
+  return `To play it, tap Open and pick ${copyZips.size ? "the newest " : ""}Hearthsong songs.zip (iCloud Drive → Hearthsong).`;
 }
 
 function missingSongs() {
   const missing = state.data.memos.filter(m => onDrive(m) && !findCopy(m)).length;
   if (!missing) return "";
   return `<p class="hint">${copyZips.size ? `${missing} song${missing === 1 ? " isn't" : "s aren't"} on this phone yet.` : "Your songs aren't on this phone yet."}
-    To play them, tap Open and pick <b>Hearthsong songs.zip</b> in Drive → Hearthsong → Saved.</p>`;
+    To play them, tap Open and pick <b>Hearthsong songs.zip</b> in iCloud Drive → Hearthsong.</p>`;
 }
 
 function playButton(memo, big = false) {
@@ -611,7 +611,7 @@ async function prepare(memo) {  // the copy's address set on the player, not pla
   if (!copy) return false;
   const blob = await Unzip.read(copy.blob, copy.entry, "audio/mp4");
   if (player.url) URL.revokeObjectURL(player.url);
-  Object.assign(player, { memo, url: URL.createObjectURL(blob) });
+  Object.assign(player, { memo, blob, url: URL.createObjectURL(blob) });
   audio.src = player.url;
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -758,7 +758,10 @@ function follow() {
 
 // --- Slow + reverb (stage 5): only for listening here, never saved, the recordings never changed --------------
 
-const sound = { speed: 100, reverb: 0, keepPitch: true, ctx: null, dry: null, wet: null };
+const sound = { speed: 100, reverb: 0, keepPitch: true, ctx: null, room: null, wet: null,
+                of: null, buffer: null,   // the memo whose samples the reverb has, and those samples
+                nextAt: 0, nextPos: 0,    // the next grain: when it sounds, and where in the song it's from
+                lastFrom: null };         // where the grain before it really started
 
 function setSpeed(percent) {
   sound.speed = percent;
@@ -789,18 +792,87 @@ function roomSound(ctx, seconds = 2.6) {  // made here, no sound file: soft nois
   return impulse;
 }
 
-function reverbGraph() {  // made the first time reverb is turned up (from then on sound goes through it)
+// The song itself always plays straight from the player, at any speed. Only the echo is made here, beside it, from the
+// song's own samples. Sending the player's sound through Web Audio instead goes silent on iPhones once the speed isn't
+// 100% (WebKit bug 221334), and it stopped the song when the screen locked.
+const GRAIN = 0.12, HOP = 0.06;  // seconds: short overlapping pieces, so slower doesn't have to sound lower
+const ECHO_RATE = 24000;         // samples a second: plenty for an echo, and half the memory
+
+function reverbGraph() {  // made the first time reverb is turned up
   if (sound.ctx) return true;
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!Context) return false;
   const ctx = new Context();
-  const source = ctx.createMediaElementSource(audio);
-  const dry = ctx.createGain(), wet = ctx.createGain(), room = ctx.createConvolver();
+  const wet = ctx.createGain(), room = ctx.createConvolver();
   room.buffer = roomSound(ctx);
-  source.connect(dry).connect(ctx.destination);
-  source.connect(room).connect(wet).connect(ctx.destination);
-  Object.assign(sound, { ctx, dry, wet });
+  room.connect(wet).connect(ctx.destination);
+  Object.assign(sound, { ctx, room, wet });
+  setInterval(feedReverb, 100);
   return true;
+}
+
+async function reverbSamples() {  // the playing memo's samples, read once
+  const { memo, blob } = player;
+  if (!memo || !blob || sound.of === memo.code) return;
+  Object.assign(sound, { of: memo.code, buffer: null });
+  try {
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const buffer = await new Offline(1, 1, ECHO_RATE).decodeAudioData(await blob.arrayBuffer());
+    if (sound.of === memo.code) sound.buffer = buffer;
+  } catch (e) {
+    if (sound.of === memo.code) notice(`No reverb for ${memo.title}: ${e.message || e.name}`);
+  }
+}
+
+function feedReverb() {  // keeps the echo a moment ahead of the song, wherever it is and whatever its speed
+  const { ctx } = sound;
+  if (!sound.reverb || audio.paused) { sound.nextAt = 0; return; }
+  if (ctx.state !== "running") { sound.nextAt = 0; ctx.resume().catch(() => {}); return; }
+  if (!sound.buffer || sound.of !== player.memo?.code) { sound.nextAt = 0; reverbSamples(); return; }
+  const now = ctx.currentTime, rate = audio.playbackRate, songAt = (when) => audio.currentTime + (when - now) * rate;
+  if (sound.nextAt < now || Math.abs(sound.nextPos - songAt(sound.nextAt)) > 0.12) {  // just started, or the song jumped
+    sound.nextAt = now + 0.03;
+    sound.nextPos = songAt(sound.nextAt);
+    sound.lastFrom = null;
+  }
+  for (; sound.nextAt < now + 0.35; sound.nextAt += HOP, sound.nextPos += HOP * rate) grain(sound.nextAt, sound.nextPos, rate);
+}
+
+// Slowed at the same pitch, a piece starts up to 12 ms off, where its waves line up with the piece it overlaps: otherwise
+// the two partly cancel out and the echo sounds thin.
+function lineUp(from) {
+  const data = sound.buffer.getChannelData(0), rate = sound.buffer.sampleRate;
+  const want = Math.round((sound.lastFrom + HOP) * rate), near = Math.round(from * rate);
+  const reach = Math.round(0.012 * rate), length = Math.round(0.025 * rate);
+  if (near - reach < 0 || Math.max(want, near + reach) + length >= data.length) return from;
+  let best = 0, bestScore = -Infinity;
+  for (let shift = -reach; shift <= reach; shift++) {
+    let match = 0, power = 1e-9;
+    for (let i = 0; i < length; i += 3) {
+      const v = data[near + shift + i];
+      match += v * data[want + i];
+      power += v * v;
+    }
+    const score = match / Math.sqrt(power);
+    if (score > bestScore) { bestScore = score; best = shift; }
+  }
+  return (near + best) / rate;
+}
+
+function grain(at, from, rate) {
+  const { ctx, buffer, room } = sound;
+  if (from < 0 || from >= buffer.duration) return;
+  if (sound.keepPitch && rate !== 1 && sound.lastFrom !== null) from = lineUp(from);
+  sound.lastFrom = from;
+  const piece = ctx.createBufferSource(), fade = ctx.createGain();
+  piece.buffer = buffer;
+  piece.playbackRate.value = sound.keepPitch ? 1 : rate;
+  fade.gain.setValueAtTime(0, at);
+  fade.gain.linearRampToValueAtTime(1, at + HOP);
+  fade.gain.linearRampToValueAtTime(0, at + GRAIN);
+  piece.connect(fade).connect(room);
+  piece.start(at, from);
+  piece.stop(at + GRAIN);
 }
 
 function setReverb(amount) {
@@ -808,12 +880,12 @@ function setReverb(amount) {
   document.getElementById("reverb").value = amount;
   document.getElementById("reverbv").textContent = amount;
   document.getElementById("reverbnote").hidden = !amount;
+  if (!amount) Object.assign(sound, { of: null, buffer: null });  // the samples' memory given back
   if (!amount && !sound.ctx) return;
   if (!reverbGraph()) return notice("This phone's browser can't add reverb.");
-  if (sound.ctx.state === "suspended") sound.ctx.resume();
+  if (sound.ctx.state !== "running") sound.ctx.resume().catch(() => {});  // inside the tap: iPhones ask that
   const mix = amount / 100;
-  sound.dry.gain.value = 1 - 0.35 * mix;
-  sound.wet.gain.value = 0.9 * mix;
+  sound.wet.gain.value = 0.9 * mix / (1 - 0.35 * mix);  // the song stays as loud; the echo rises against it
 }
 
 function updateSoundButton() {
