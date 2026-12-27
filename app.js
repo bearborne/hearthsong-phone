@@ -430,6 +430,7 @@ function libraryRows() {
 
 // The song page's Lyrics section, as on the desktop: one piece's words at a time, without the chords; no section when no
 // piece has any. lyrics_section names the pieces with real words (a phone file from before 2026-12-27 doesn't have it).
+state.lyricsOpen = false;
 state.reading = new Map();  // song id -> the piece whose lyrics are open
 function pieceWords(memo) {
   const words = [];
@@ -442,18 +443,37 @@ function pieceWords(memo) {
   return words;
 }
 
-function songLyrics(song, byCode) {
-  const pieces = song.pieces.map(p => ({ p, m: byCode.get(p.memo) })).filter(({ m }) => m && pieceWords(m).length &&
+function piecesWithWords(song, byCode) {
+  return song.pieces.map(p => ({ p, m: byCode.get(p.memo) })).filter(({ m }) => m && pieceWords(m).length &&
     (!song.lyrics_section || song.lyrics_section.includes(m.code) || m.lyrics.edited));
-  if (!pieces.length) return "";
-  const now = pieces.find(({ m }) => m.code === state.reading.get(song.id)) || pieces[0];
+}
+
+const readNow = (song, pieces) => pieces.find(({ m }) => m.code === state.reading.get(song.id)) || pieces[0];
+
+function firstWords(song, byCode) {
+  const now = readNow(song, piecesWithWords(song, byCode));
+  return now ? pieceWords(now.m).filter(Boolean).slice(0, 2).join(" / ") : "";
+}
+
+function songLyrics(song, byCode) {
+  const pieces = piecesWithWords(song, byCode), now = readNow(song, pieces);
   const pick = pieces.length > 1 ? `<label class="field"><span>From</span><select id="readpiece">${pieces.map(({ p, m }) =>
     `<option value="${esc(m.code)}"${m === now.m ? " selected" : ""}>${esc(p.label || m.title)}</option>`).join("")}</select></label>` : "";
+  if (!state.lyricsOpen) return "";
   return `${pick}<div class="written text">${esc(pieceWords(now.m).join("\n"))}</div>
     <button class="wide" data-editwords="${esc(now.m.code)}">Edit lyrics</button>`;
 }
 
+// Minimized each time the page opens, as on the desktop (the user, 2026-12-27): its heading, with the first words, opens it
+function lyricsSection(song, byCode) {
+  const first = firstWords(song, byCode);
+  if (!first) return "";
+  const open = state.lyricsOpen;
+  return `<section class="card"><h2><button class="unfold${open ? " open" : ""}" id="unfoldlyrics" aria-expanded="${open}">Lyrics<span class="first">${open ? "" : esc(first)}</span>${icon("chevron")}</button></h2>${songLyrics(song, byCode)}</section>`;
+}
+
 function hookSongLyrics(song) {
+  document.getElementById("unfoldlyrics")?.addEventListener("click", () => { state.lyricsOpen = !state.lyricsOpen; state.keepScroll = true; render(); });
   const pick = document.getElementById("readpiece");
   if (pick) pick.addEventListener("change", () => { state.reading.set(song.id, pick.value); state.keepScroll = true; render(); });
   const edit = view.querySelector("[data-editwords]");
@@ -514,7 +534,7 @@ function songPage(song) {
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${song.info ? `<p class="info">${esc(song.info)}</p>` : ""}
       ${section("Notes", song.notes ? `<div class="written text">${esc(song.notes)}</div>` : "")}`}
-      ${editing ? "" : section("Lyrics", songLyrics(song, byCode))}
+      ${editing ? "" : lyricsSection(song, byCode)}
       ${section("Chords", chords)}
       ${section("Pieces", pieces ? `<div class="rows">${pieces}</div>` : "")}
       ${section("Next steps", (steps ? `<ul class="steps">${steps}</ul>` : "") + (editing ? addForm("steps") : ""))}
@@ -1052,6 +1072,7 @@ fill(document.getElementById("reverb"));
 
 document.getElementById("back").addEventListener("click", () => { if (trail.length > 1) history.back(); else location.hash = ""; });
 window.addEventListener("hashchange", () => {
+  state.lyricsOpen = false;
   if (!location.hash.includes("/")) trail.length = 0;
   else if (trail[trail.length - 2] === location.hash) trail.pop();
   else trail.push(location.hash);
