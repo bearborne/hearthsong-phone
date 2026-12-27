@@ -426,6 +426,41 @@ function libraryRows() {
   fillCovers(document.getElementById("results"));
 }
 
+// The song page's Lyrics section, as on the desktop: one piece's words at a time, without the chords; no section when no
+// piece has any. lyrics_section names the pieces with real words (a phone file from before 2026-12-27 doesn't have it).
+state.reading = new Map();  // song id -> the piece whose lyrics are open
+function pieceWords(memo) {
+  const words = [];
+  for (const l of memo.lyrics?.lines || []) {
+    if (l.chord) continue;
+    if (l.text.trim()) words.push(l.text.trim());
+    else if (words.length && words[words.length - 1]) words.push("");
+  }
+  while (words.length && !words[words.length - 1]) words.pop();
+  return words;
+}
+
+function songLyrics(song, byCode) {
+  const pieces = song.pieces.map(p => ({ p, m: byCode.get(p.memo) })).filter(({ m }) => m && pieceWords(m).length &&
+    (!song.lyrics_section || song.lyrics_section.includes(m.code) || m.lyrics.edited));
+  if (!pieces.length) return "";
+  const now = pieces.find(({ m }) => m.code === state.reading.get(song.id)) || pieces[0];
+  const pick = pieces.length > 1 ? `<label class="field"><span>From</span><select id="readpiece">${pieces.map(({ p, m }) =>
+    `<option value="${esc(m.code)}"${m === now.m ? " selected" : ""}>${esc(p.label || m.title)}</option>`).join("")}</select></label>` : "";
+  return `${pick}<div class="written text">${esc(pieceWords(now.m).join("\n"))}</div>
+    <button class="wide" data-editwords="${esc(now.m.code)}">Edit lyrics</button>`;
+}
+
+function hookSongLyrics(song) {
+  const pick = document.getElementById("readpiece");
+  if (pick) pick.addEventListener("change", () => { state.reading.set(song.id, pick.value); state.keepScroll = true; render(); });
+  const edit = view.querySelector("[data-editwords]");
+  if (edit) edit.addEventListener("click", () => {  // the piece's own lyrics page, ready to edit
+    state.editing = "lyrics:" + edit.dataset.editwords;
+    location.hash = "#/memo/" + edit.dataset.editwords;
+  });
+}
+
 function songPage(song) {
   if (!song) return notFound();
   pageColour(song.page_color);
@@ -477,6 +512,7 @@ function songPage(song) {
       ${facts ? `<div class="facts">${facts}</div>` : ""}
       ${song.info ? `<p class="info">${esc(song.info)}</p>` : ""}
       ${section("Notes", song.notes ? `<div class="written text">${esc(song.notes)}</div>` : "")}`}
+      ${editing ? "" : section("Lyrics", songLyrics(song, byCode))}
       ${section("Chords", chords)}
       ${section("Pieces", pieces ? `<div class="rows">${pieces}</div>` : "")}
       ${section("Next steps", (steps ? `<ul class="steps">${steps}</ul>` : "") + (editing ? addForm("steps") : ""))}
@@ -489,6 +525,7 @@ function songPage(song) {
   fillCovers();
   hookPlayButtons();
   hookSongEdits(song);
+  hookSongLyrics(song);
   if (!state.keepScroll) scroller.scrollTo(0, 0);
   state.keepScroll = false;
 }
