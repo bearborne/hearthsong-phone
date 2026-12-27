@@ -35,6 +35,7 @@ function overlay(base, changes) {
                                      file: c.file ? "phone:" + c.file : null, done: !!c.done, made: c.at, unsent: !c.sent });
     }
     else if (c.type === "memo" && memo) memo[c.field] = c.to;
+    else if (String(c.type).startsWith("ember")) overlayEmber(data, songs, c);
     else if (c.type === "lyrics" && memo) memo.lyrics = { edited: true, lines: linesFrom(c.to, memo.lyrics?.lines || []) };
   }
   for (const song of data.songs) {  // a song shows its best piece's status and stars, as on the PC
@@ -94,7 +95,7 @@ async function unstore(key) {
 
 async function record(change) {
   const c = { id: uid(), at: new Date().toISOString(), save: state.base.save, ...change };
-  if (c.type === "song" || c.type === "memo" || c.type === "lyrics" || c.type === "tick") {
+  if (c.type === "song" || c.type === "memo" || c.type === "lyrics" || c.type === "tick" || c.type === "ember") {
     // the same thing changed again before sending: one change, from the first value to the newest
     const same = state.changes.find(o => !o.sent && o.type === c.type && o.song === c.song && o.memo === c.memo &&
                                          o.field === c.field && o.item === c.item);

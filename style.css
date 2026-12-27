@@ -266,3 +266,14 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: none; b
 .star { width: 44px; height: 44px; font-size: 24px; color: var(--page-rule); }
 .star.on { color: var(--page-accent); }
 .lyricsbox { font-family: "Courier Prime", ui-monospace, "SF Mono", Menlo, Consolas, monospace; line-height: 1.45; min-height: 55vh; white-space: pre; overflow-x: auto; margin: 8px 0; }
+
+/* --- Library and Embers: the two pages' tabs, and the embers --------------------------------------------------------------------- */
+.pagetabs { display: flex; margin: 0 -16px; padding: 0 16px; gap: 22px; border-bottom: 1px solid var(--line); }
+.pagetab { height: 44px; display: inline-flex; align-items: center; gap: 6px; margin-bottom: -1px; font: 700 16px var(--labels); color: var(--page-faint); text-decoration: none; border-bottom: 2px solid transparent; -webkit-tap-highlight-color: transparent; }
+.pagetab[aria-current] { color: var(--page-accent); border-bottom-color: var(--page-accent); }
+.pagetab .count { font: 400 14px var(--small); font-variant-numeric: lining-nums; }
+#emberform { margin: 12px 0 8px; }
+.ember { display: block; width: 100%; padding: 10px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.ember .text { display: block; font: 15px/1.5 var(--writing); }
+form.ember { display: flex; margin: 0; padding: 12px 0; }
+form.ember .link { align-self: flex-start; min-height: 40px; border: none; padding: 0 4px; }

@@ -247,7 +247,7 @@ function render() {
   const data = state.data;
   const [, kind, id] = location.hash.split("/");
   const back = document.getElementById("back");
-  back.hidden = !kind || !data;
+  back.hidden = !kind || !data || kind === "embers";  // Embers is a page beside the library, with its own tab
   back.setAttribute("aria-label", trail.length > 1 ? "Back" : "Library");
   document.getElementById("wordmark").hidden = !back.hidden;
   setActions("");
@@ -257,6 +257,7 @@ function render() {
   updateBar();
   if (kind === "song") return songPage(data.songs.find(s => String(s.id) === id));
   if (kind === "memo") return memoPage(data.memos.find(m => m.code === id));
+  if (kind === "embers") return embersPage();
   library();
   scroller.scrollTo(0, state.scroll || 0);
 }
@@ -341,6 +342,7 @@ function library() {
   const { memos, saved, save } = state.data;
   const total = memos.reduce((t, m) => t + (m.length || 0), 0);
   view.innerHTML = `
+    ${pageTabs("library")}
     <div class="tools">
       <div class="searchline" id="searchline" ${state.search ? "" : "hidden"}>
         <input type="search" id="search" placeholder="Search songs and memos" value="${esc(state.search)}" autocomplete="off" aria-label="Search songs and memos"></div>

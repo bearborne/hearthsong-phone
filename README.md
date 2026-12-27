@@ -17,6 +17,7 @@ iCloud Drive → Hearthsong → Changes; Hearthsong takes it in when it opens). 
 - `index.html`, `style.css`, `app.js`: the page (library, song page, memo page).
 - `unzip.js`: reads zips with the browser's built-in decompression, and makes the changes zip.
 - `edits.js`: phone edits, adding pictures and audio, Send changes, space used.
+- `embers.js`: the Embers page (sentences without a song) and the tabs at the top.
 - `sw.js`: keeps the page on the phone for offline use. **Raise `VERSION` in it after changing any file.**
 - `manifest.webmanifest`, `icons/`: for "Add to Home Screen".
 - `fonts/`: the desktop's own fonts (cut to Latin, .woff2; credited in `CREDITS.md`).
