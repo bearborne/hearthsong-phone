@@ -6,12 +6,12 @@
 
 const FORMAT = 1;  // the newest phone.json this page understands (phone.py PHONE_FORMAT)
 const STATUSES = ["concept", "draft", "in progress", "polishing", "finished"];
-const TIERS = { concept: "Common", draft: "Uncommon", "in progress": "Rare", polishing: "Epic", finished: "Legendary" };
 const STATUS_COLORS = { concept: "#ece4d2", draft: "#6fc04f", "in progress": "#3d8bd8", polishing: "#a066d6", finished: "#e8862f" };
 const KINDS = { chords: "Chords", melody: "Melody", riff: "Riff", thought: "Thought", voice: "Voice clip" };
 
-const state = { data: null, base: null, changes: [], editing: null, zip: null, entries: null, urls: new Map(), search: "", status: "" };
+const state = { data: null, base: null, changes: [], editing: null, zip: null, entries: null, urls: new Map(), search: "", statuses: new Set(), minStars: 0, panel: null };
 const view = document.getElementById("view");
+const scroller = document.getElementById("scroller");  // the page scrolls in here, not the window (style.css says why)
 const trail = [];  // the pages opened since the library, so Back returns to the last one (a piece → its song)
 
 // --- Storage on the phone ------------------------------------------------------------------------
@@ -258,7 +258,7 @@ function render() {
   if (kind === "song") return songPage(data.songs.find(s => String(s.id) === id));
   if (kind === "memo") return memoPage(data.memos.find(m => m.code === id));
   library();
-  window.scrollTo(0, state.scroll || 0);
+  scroller.scrollTo(0, state.scroll || 0);
 }
 
 function welcome() {
@@ -284,6 +284,8 @@ const ICONS = {
   sound: `<path d="M4.8 2.8L4.8 17.2M10 2.8L10 17.2M15.2 2.8L15.2 17.2"/><path class="f" d="M6.6 12.4C6.6 13.4 5.8 14.2 4.8 14.2C3.8 14.2 3 13.4 3 12.4C3 11.4 3.8 10.6 4.8 10.6C5.8 10.6 6.6 11.4 6.6 12.4M11.8 6.4C11.8 7.4 11 8.2 10 8.2C9 8.2 8.2 7.4 8.2 6.4C8.2 5.4 9 4.6 10 4.6C11 4.6 11.8 5.4 11.8 6.4M17 10.8C17 11.8 16.2 12.6 15.2 12.6C14.2 12.6 13.4 11.8 13.4 10.8C13.4 9.8 14.2 9 15.2 9C16.2 9 17 9.8 17 10.8"/>`,
   save: `<path d="M2.8 12L2.8 17.2L17.2 17.2L17.2 12M10 2.4L10 13.2M6.4 9.6L10 13.2L13.6 9.6"/>`,
   check: `<path d="M3.2 10.4L8 15.2L17.2 4.8"/>`,
+  filter: `<path d="M3 5H17M5.8 10H14.2M8.4 15H11.6"/>`,
+  sort: `<path d="M6.5 3.5V16.5M3.5 13.5L6.5 16.5L9.5 13.5M13.5 16.5V3.5M10.5 6.5L13.5 3.5L16.5 6.5"/>`,
   list: `<path d="M7.5 5H17M7.5 10H17M7.5 15H17M3 5h1M3 10h1M3 15h1"/>`,
   grid: `<path d="M3 3h5.5v5.5H3zM11.5 3H17v5.5h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z"/>`,
   play: `<path class="f" d="M6 3.5L16.5 10L6 16.5Z"/>`,
@@ -296,22 +298,59 @@ const ICONS = {
 const icon = (name) => `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">${ICONS[name]}</svg>`;
 state.view = localStorage.getItem("hearthsong-view") === "grid" ? "grid" : "list";
 state.open = new Set();  // songs folded open in the list
+const SORTS = { newest: "Newest", title: "A–Z", longest: "Longest" };
+state.sort = SORTS[localStorage.getItem("hearthsong-sort")] ? localStorage.getItem("hearthsong-sort") : "newest";
+
+// What the Filter button lets through: any of the picked statuses, and at least so many stars
+const passes = (item) => (!state.statuses.size || state.statuses.has(item.status)) && (item.rating || 0) >= state.minStars;
+const filterCount = () => state.statuses.size + (state.minStars ? 1 : 0);
+
+// The Filter and Sort buttons, and under them the choices of the one that's open
+function drawTools() {
+  const n = filterCount(), box = document.getElementById("filtersort");
+  const chip = (attr, on, words) => `<button class="chip${on ? " on" : ""}" ${attr} aria-pressed="${on}">${words}</button>`;
+  const starWords = (k) => k === 0 ? "Any" : k === 5 ? "★ 5" : `★ ${k}+`;
+  const panels = {
+    filter: () => `
+      <div class="small">Status</div><div class="chips wrap">${STATUSES.map(s => chip(`data-status="${esc(s)}"`, state.statuses.has(s), dot(s) + STATUS_WORDS[s])).join("")}</div>
+      <div class="small">Stars</div><div class="chips wrap">${[0, 1, 2, 3, 4, 5].map(k => chip(`data-min="${k}"`, state.minStars === k, starWords(k))).join("")}</div>
+      ${n ? `<button class="link" id="clearfilter">Clear filter</button>` : ""}`,
+    sort: () => `<div class="chips wrap">${Object.entries(SORTS).map(([k, words]) => chip(`data-sort="${k}"`, state.sort === k, words)).join("")}</div>`,
+  };
+  const button = (name, on, words) => `<button class="tool${on ? " on" : ""}" data-panel="${name}" aria-expanded="${state.panel === name}" aria-controls="toolpanel">${icon(name)}<span>${words}</span></button>`;
+  box.innerHTML = `
+    <div class="toolline">${button("filter", n > 0, n ? `Filter · ${n}` : "Filter")}${button("sort", false, `Sort · ${SORTS[state.sort]}`)}</div>
+    <div class="toolpanel" id="toolpanel" ${state.panel ? "" : "hidden"}>${state.panel ? panels[state.panel]() : ""}</div>`;
+  const on = (selector, act) => box.querySelectorAll(selector).forEach(b => b.addEventListener("click", () => {
+    act(b.dataset);
+    drawTools();
+  }));
+  on("[data-panel]", d => { state.panel = state.panel === d.panel ? null : d.panel; });
+  on("[data-status]", d => { if (!state.statuses.delete(d.status)) state.statuses.add(d.status); libraryRows(); });
+  on("[data-min]", d => { state.minStars = Number(d.min); libraryRows(); });
+  on("#clearfilter", () => { state.statuses.clear(); state.minStars = 0; libraryRows(); });
+  on("[data-sort]", d => {
+    state.sort = d.sort;
+    localStorage.setItem("hearthsong-sort", d.sort);
+    state.panel = null;  // one pick is all there is to do here
+    libraryRows();
+  });
+}
 
 function library() {
-  const filters = ["", ...STATUSES].map(s =>
-    `<button class="chip${state.status === s ? " on" : ""}" data-status="${esc(s)}" aria-pressed="${state.status === s}">${s ? dot(s) + esc(TIERS[s]) : "All"}</button>`).join("");
   const { memos, saved, save } = state.data;
   const total = memos.reduce((t, m) => t + (m.length || 0), 0);
   view.innerHTML = `
     <div class="tools">
       <div class="searchline" id="searchline" ${state.search ? "" : "hidden"}>
         <input type="search" id="search" placeholder="Search songs and memos" value="${esc(state.search)}" autocomplete="off" aria-label="Search songs and memos"></div>
-      <div class="chips">${filters}</div>
+      <div id="filtersort"></div>
     </div>
     <div id="results"></div>
     <p class="storage">${memos.length} ${memos.length === 1 ? "memo" : "memos"} · ${totalWords(total)}<br>Saved ${when(saved)} · save ${save}<br><span id="storage"></span></p>`;
   setActions(`<button id="find" aria-label="Search" aria-controls="searchline">${icon("search")}</button><button id="viewmode"></button>`);
   fillStorage();
+  drawTools();
   libraryRows();
   const search = document.getElementById("search"), line = document.getElementById("searchline"), find = document.getElementById("find");
   search.addEventListener("input", () => { state.search = search.value; libraryRows(); });  // only the lists: the box keeps the keyboard
@@ -322,11 +361,6 @@ function library() {
     if (!line.hidden) return search.focus();
     if (state.search) { state.search = search.value = ""; libraryRows(); }
   });
-  view.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
-    state.status = b.dataset.status;
-    view.querySelectorAll(".chip").forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", String(c === b)); });
-    libraryRows();
-  }));
   const mode = document.getElementById("viewmode");
   const drawMode = () => {  // the button shows the view it changes to
     const other = state.view === "list" ? "grid" : "list";
@@ -345,11 +379,14 @@ function library() {
 function libraryRows() {
   const { songs, memos } = state.data;
   const byCode = new Map(memos.map(m => [m.code, m]));
-  const shownSongs = songs
-    .filter(s => (!state.status || s.status === state.status) &&
-                 (matches(s.title) || matches(s.subtitle) || s.pieces.some(p => matches(byCode.get(p.memo)?.title))))
-    .sort((a, b) => a.title.localeCompare(b.title));
-  const loose = memos.filter(m => m.song == null && (!state.status || m.status === state.status) && matches(m.title));
+  const newest = (s) => s.pieces.reduce((d, p) => { const own = byCode.get(p.memo)?.date || ""; return own > d ? own : d; }, "");  // a song is as new as its newest piece
+  const byTitle = (a, b) => a.title.localeCompare(b.title);
+  const inOrder = (items, dateOf, lengthOf) => items.sort((a, b) =>
+    (state.sort === "newest" ? dateOf(b).localeCompare(dateOf(a)) : state.sort === "longest" ? lengthOf(b) - lengthOf(a) : 0) || byTitle(a, b));
+  const shownSongs = inOrder(songs
+    .filter(s => passes(s) &&
+                 (matches(s.title) || matches(s.subtitle) || s.pieces.some(p => matches(byCode.get(p.memo)?.title)))), newest, s => songLength(s, byCode));
+  const loose = inOrder(memos.filter(m => m.song == null && passes(m) && matches(m.title)), m => m.date || "", m => m.length || 0);
   const grid = state.view === "grid";
   const heading = (title, n) => `<h2>${title}<span class="count">${n}</span></h2>`;
   let songsHtml, memosHtml;
@@ -380,7 +417,7 @@ function libraryRows() {
     ${missingSongs()}
     ${songsHtml ? heading("Songs", shownSongs.length) + songsHtml : ""}
     ${memosHtml ? heading("Loose memos", loose.length) + memosHtml : ""}
-    ${!songsHtml && !memosHtml ? `<p class="empty">Nothing matches.</p>` : ""}`;
+    ${!songsHtml && !memosHtml ? `<p class="empty">${filterCount() && !state.search ? "No songs with this status or stars yet." : "Nothing matches."}</p>` : ""}`;
   document.querySelectorAll("[data-fold]").forEach(b => b.addEventListener("click", () => {
     const id = Number(b.dataset.fold);
     if (state.open.has(id)) state.open.delete(id); else state.open.add(id);
@@ -452,7 +489,7 @@ function songPage(song) {
   fillCovers();
   hookPlayButtons();
   hookSongEdits(song);
-  if (!state.keepScroll) window.scrollTo(0, 0);
+  if (!state.keepScroll) scroller.scrollTo(0, 0);
   state.keepScroll = false;
 }
 
@@ -499,7 +536,7 @@ function memoPage(memo) {
   hookPlayButtons();
   hookMemoEdits(memo);
   if (audio.paused && player.memo?.code !== memo.code) prepare(memo);  // so Play starts at once (iPhone wants that)
-  if (!state.keepScroll) window.scrollTo(0, 0);
+  if (!state.keepScroll) scroller.scrollTo(0, 0);
   state.keepScroll = false;
 }
 
@@ -803,7 +840,7 @@ function follow() {
     const box = first.getBoundingClientRect();
     const top = document.querySelector(".top").getBoundingClientRect().bottom + 10;
     const bottom = (bar.hidden ? window.innerHeight : bar.getBoundingClientRect().top) - 10;
-    if (box.top < top || box.bottom > bottom) window.scrollBy({ top: box.top - (top + bottom) / 2 + box.height / 2, behavior: "smooth" });
+    if (box.top < top || box.bottom > bottom) scroller.scrollBy({ top: box.top - (top + bottom) / 2 + box.height / 2, behavior: "smooth" });
   }
 }
 
@@ -959,7 +996,7 @@ document.getElementById("psound").addEventListener("click", () => {
 });
 // the page can always scroll its last line above the bar, whatever its height
 if ("ResizeObserver" in window) new ResizeObserver(() => {
-  document.body.style.paddingBottom = bar.hidden ? "" : `${bar.offsetHeight + 24}px`;
+  scroller.style.paddingBottom = bar.hidden ? "" : `${bar.offsetHeight + 24}px`;
 }).observe(bar);
 document.getElementById("speed").addEventListener("input", (e) => { setSpeed(Number(e.target.value)); updateSoundButton(); });
 document.getElementById("keeppitch").addEventListener("change", (e) => setKeepPitch(e.target.checked));
@@ -982,7 +1019,7 @@ window.addEventListener("hashchange", () => {
   if (!location.hash.includes("/")) state.scroll = state.lastLibraryScroll || 0;
   render();
 });
-window.addEventListener("scroll", () => { if (!location.hash.includes("/")) state.lastLibraryScroll = window.scrollY; }, { passive: true });
+scroller.addEventListener("scroll", () => { if (!location.hash.includes("/")) state.lastLibraryScroll = scroller.scrollTop; }, { passive: true });
 
 window.addEventListener("DOMContentLoaded", async () => {
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});  // ask Safari not to clear it

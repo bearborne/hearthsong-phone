@@ -246,7 +246,7 @@ async function addAudio(song, file) {
 // --- Memo edits: status, stars, lyrics -------------------------------------------------------------------------
 
 function memoEditor(memo) {
-  const chips = [null, ...STATUSES].map(s => `<button class="chip${memo.status === s ? " on" : ""}" data-status="${s ?? ""}">${s ? dot(s) + esc(TIERS[s]) : "None"}</button>`).join("");
+  const chips = [null, ...STATUSES].map(s => `<button class="chip${memo.status === s ? " on" : ""}" data-status="${s ?? ""}">${s ? dot(s) + STATUS_WORDS[s] : "None"}</button>`).join("");
   const starButtons = [1, 2, 3, 4, 5].map(n => `<button class="star${memo.rating >= n ? " on" : ""}" data-stars="${n}" aria-label="${n} stars">★</button>`).join("");
   return `<div class="memoedit">
     <div class="small">Status</div><div class="chips wrap">${chips}</div>
@@ -292,7 +292,7 @@ function lyricsEditor(memo) {
     state.editing = null;
     render();
   });
-  window.scrollTo(0, 0);
+  scroller.scrollTo(0, 0);
 }
 
 // --- Send changes -------------------------------------------------------------------------------------------------

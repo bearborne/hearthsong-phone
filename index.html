@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hearthsong</title>
-<!-- No apple-mobile-web-app-status-bar-style here: black-translucent puts the page under the clock, where iOS 26 and later blur it -->
+<!-- No apple-mobile-web-app-capable or -status-bar-style here: they open the app in iOS's older mode, which blurs the strip behind the clock.
+     Without them it opens from the manifest, as Vistage and Frameweave do -->
 <meta name="theme-color" content="#181715">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hearthsong">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -22,8 +22,10 @@
   <span class="actions" id="actions"></span>
   <label class="open" title="Open"><span class="hear">Open</span><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 12L2.8 17.2L17.2 17.2L17.2 12M10 2.4L10 13.2M6.4 9.6L10 13.2L13.6 9.6"/></svg><input type="file" id="picker" accept=".zip,application/zip" multiple class="hear"></label>
 </header>
-<div class="pending" id="pending" hidden></div>
-<main id="view"></main>
+<div class="scroller" id="scroller">
+  <div class="pending" id="pending" hidden></div>
+  <main id="view"></main>
+</div>
 <div class="player" id="player" hidden>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
   <div class="pline">

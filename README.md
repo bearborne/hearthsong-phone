@@ -35,8 +35,9 @@ http://localhost:8773. Tap Open and pick a `Hearthsong backup.zip`.
 1. It's online at https://bearborne.github.io/hearthsong-phone/ (repository bearborne/hearthsong-phone, GitHub Pages
    from main). Push only when the user says so. The page holds no songs: they only live in your own cloud and on the phone.
 2. On the iPhone: open the page in Safari → Share → Add to Home Screen.
-   The blur behind the clock (iOS 26 and later): the page must not ask for `black-translucent`, and `.top` must stay one
-   solid `background-color`, full width, at the very top (WebKit's rules: https://github.com/rexdotsh/ios-pwa-top-blur).
-   An icon added before 2026-12-26 keeps the old setting: Send changes first, then delete the icon and add it again.
+   The blur behind the clock (iOS 26 and later): the page must have no `apple-mobile-web-app-capable` or
+   `-status-bar-style` tag (as Frameweave and Vistage), the window must not scroll (only `.scroller` does), and `.top` must stay
+   one solid `background-color`, full width, at the very top (https://github.com/rexdotsh/ios-pwa-top-blur).
+   An icon added before version 12 (2026-12-27) keeps the old setting: Send changes first, then delete the icon and add it again.
 3. Open it from the Home Screen → Open → iCloud Drive → Hearthsong → `Hearthsong phone.zip`, and
    `Hearthsong songs.zip` next to it for playing (both can be picked at once).

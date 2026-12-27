@@ -30,7 +30,10 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; background: var(--page); }
-body { margin: 0; background: var(--page); color: var(--page-ink); font: 16px/1.4 var(--reading); padding-bottom: calc(24px + var(--safe-bottom)); }
+/* The window itself never scrolls, only .scroller does: so nothing ever slides under the clock for iOS to blur */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--page); color: var(--page-ink); font: 16px/1.4 var(--reading); }
+.scroller { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding-bottom: calc(24px + var(--safe-bottom)); }
 a { color: inherit; }
 button, input, select, textarea, label { font: inherit; color: inherit; }
 button, label.open, label.primary, .addfile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -47,7 +50,7 @@ button:disabled { opacity: .35; cursor: default; }
 /* --- the title bar. One solid background-color, full width, at the very top, no blur or see-through: that is what
    iOS 26 and later need to paint the strip behind the clock in this colour instead of blurring it ------------------ */
 .top {
-  position: sticky; top: 0; z-index: 5; height: var(--bar); padding: var(--safe-top) 4px 0; display: flex; align-items: center;
+  position: sticky; top: 0; z-index: 5; flex: none; height: var(--bar); padding: var(--safe-top) 4px 0; display: flex; align-items: center;
   background-color: var(--page); border-bottom: 1px solid var(--line);
 }
 .top button, .top .open { position: relative; width: 44px; height: 43px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
@@ -62,7 +65,7 @@ h2 { font: 700 14px/1.3 var(--labels); letter-spacing: .05em; color: var(--page-
 h2 .count { font: 400 14px var(--small); letter-spacing: 0; margin-left: 6px; }
 
 /* --- the library -------------------------------------------------------------------------------------------------- */
-.tools { position: sticky; top: var(--bar); z-index: 4; margin: 0 -16px; padding: 0 16px; background: var(--page); }
+.tools { position: sticky; top: 0; z-index: 4; margin: 0 -16px; padding: 0 16px; background: var(--page); }
 .searchline { padding: 8px 0 2px; }
 input[type=search] {
   width: 100%; height: 40px; padding: 0 12px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; outline: none;
@@ -70,11 +73,15 @@ input[type=search] {
 }
 input[type=search]:focus { border-color: var(--page-accent); }
 ::placeholder { color: var(--page-faint); opacity: 1; }
-.chips { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 7px; }
-.chips::-webkit-scrollbar { display: none; }
+.toolline { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.tool { height: 44px; display: inline-flex; align-items: center; gap: 7px; font: 15px var(--labels); color: var(--page-faint); }
+.tool .icon { width: 17px; height: 17px; }
+.tool.on, .tool[aria-expanded=true] { color: var(--page-accent); }
+.toolpanel { padding: 8px 0 6px; border-bottom: 1px solid var(--line); }
+.chips { display: flex; }
 .chip { flex: none; height: 42px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px; font: 15px var(--labels); color: var(--page-faint); border-bottom: 2px solid transparent; }
 .chip.on { color: var(--page-accent); border-bottom-color: var(--page-accent); }
-.chips.wrap { flex-wrap: wrap; margin: 0 -9px; padding: 0; overflow: visible; }
+.chips.wrap { flex-wrap: wrap; margin: 0 -9px; }
 .dot { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
 
 .row { display: flex; align-items: center; gap: 11px; min-height: 54px; padding: 4px 0; text-decoration: none; border-bottom: 1px solid var(--line); }
